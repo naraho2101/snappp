@@ -37,30 +37,43 @@
     { id: 'lavender', name: 'Lavender', shape: 'spike', petal: '#9b7fd4' },
   ];
   const flowerName = (id) => (FLOWERS.find((f) => f.id === id) || FLOWERS[0]).name;
-  // Typing a keyword offers more specific names, e.g. "Read" → "Read 10 pages".
+  // Suggestions under the habit name: small, specific versions of what the user is typing.
+  const DEFAULT_SUGGEST = ['put on my running shoes', 'meditate for 5 mins', 'eat one bite of spinach', 'read for 5 minutes'];
   const SUGGEST = [
-    [['read', 'book'], ['Read 10 pages', 'Read 20 minutes', 'Read before bed']],
-    [['run', 'jog'], ['Run 3 km', 'Run 20 minutes', 'Morning run']],
-    [['swim', 'laps'], ['Swim 30 minutes', 'Swim 20 laps']],
-    [['walk', 'steps'], ['Walk 30 minutes', 'Walk 8,000 steps']],
-    [['meditat', 'breath', 'mindful'], ['Meditate 10 minutes', 'Breathe for 5 minutes']],
-    [['journal', 'write', 'diary'], ['Journal one page', 'Write 300 words']],
-    [['stretch', 'yoga'], ['Stretch 10 minutes', 'Yoga 20 minutes']],
-    [['gym', 'workout', 'work out', 'lift', 'exercise'], ['Work out 30 minutes', 'Lift weights 45 minutes']],
-    [['water', 'drink'], ['Drink 8 glasses of water']],
-    [['guitar', 'piano', 'music', 'practice', 'sing'], ['Practice guitar 15 minutes', 'Practice piano 20 minutes']],
-    [['cook', 'meal'], ['Cook dinner at home', 'Pack a homemade lunch']],
-    [['study', 'learn', 'language', 'code'], ['Study 30 minutes', 'Practice a language 15 minutes', 'Code for 30 minutes']],
-    [['draw', 'sketch', 'paint'], ['Sketch for 15 minutes', 'Draw one page']],
-    [['sleep', 'bed'], ['In bed by 11 pm']],
+    [['read', 'book', 'novel'], ['read for 5 minutes', 'read one chapter', 'read one page', 'read 10 pages']],
+    [['run', 'jog'], ['put on my running shoes', 'run for 10 minutes', 'run 1 km', 'jog around the block']],
+    [['swim', 'lap', 'pool'], ['swim 4 laps', 'swim for 15 minutes', 'pack my swim bag']],
+    [['walk', 'step', 'hike'], ['walk for 10 minutes', 'walk around the block', 'take the stairs']],
+    [['medit', 'breath', 'mindful', 'calm'], ['meditate for 5 mins', 'take 10 deep breaths', 'sit quietly for 2 minutes']],
+    [['journal', 'write', 'diary', 'blog'], ['write one sentence', 'journal one page', 'write 100 words']],
+    [['stretch', 'yoga', 'flexib'], ['stretch for 5 minutes', 'do one yoga pose', 'touch my toes 10 times']],
+    [['gym', 'workout', 'work out', 'lift', 'exercise', 'push', 'squat', 'fit'], ['do 5 push-ups', 'do 10 squats', 'put on my gym clothes']],
+    [['water', 'drink', 'hydrat'], ['drink a glass of water', 'refill my water bottle']],
+    [['eat', 'veg', 'fruit', 'spinach', 'salad', 'healthy', 'food', 'diet'], ['eat one bite of spinach', 'eat one piece of fruit', 'add a vegetable to dinner']],
+    [['guitar', 'piano', 'music', 'sing', 'instrument', 'violin', 'drum'], ['play guitar for 10 minutes', 'practice one song', 'play one scale']],
+    [['cook', 'meal', 'lunch', 'dinner', 'bake'], ['cook one meal at home', 'pack my lunch', 'prep one ingredient']],
+    [['study', 'learn', 'language', 'spanish', 'french', 'vocab', 'class', 'homework'], ['study for 15 minutes', 'learn 5 new words', 'review my notes']],
+    [['code', 'program', 'leetcode', 'develop'], ['code for 20 minutes', 'solve one coding problem']],
+    [['draw', 'sketch', 'paint', 'art', 'doodle'], ['sketch for 10 minutes', 'draw one thing I see', 'doodle one page']],
+    [['sleep', 'bed', 'nap', 'wake'], ['in bed by 11 pm', 'no phone in bed', 'wake up at 7 am']],
+    [['clean', 'tidy', 'declutter', 'dish', 'laundry'], ['tidy one surface', 'wash the dishes', 'put away 5 things']],
+    [['phone', 'screen', 'social', 'scroll'], ['no phone for the first hour', 'put my phone in another room']],
+    [['plant', 'garden', 'flower'], ['water my plants', 'check on my plants']],
+    [['call', 'friend', 'family', 'mom', 'dad', 'text'], ['call a friend', 'text someone I miss']],
+    [['grat', 'thank'], ['write 3 things I am grateful for', 'thank one person']],
+    [['floss', 'teeth', 'skin', 'vitamin'], ['floss one tooth', 'take my vitamins', 'do my skincare']],
   ];
   function suggestionsFor(text) {
     const q = text.trim().toLowerCase();
-    if (q.length < 2) return [];
+    if (!q) return DEFAULT_SUGGEST;
+    const words = q.split(/\s+/).filter((w) => w.length >= 2);
     const out = [];
     SUGGEST.forEach(([keys, names]) => {
-      if (keys.some((k) => k.startsWith(q) || q.includes(k))) names.forEach((n) => { if (n.toLowerCase() !== q && !out.includes(n)) out.push(n); });
+      const hit = keys.some((k) => q.includes(k) || words.some((w) => k.startsWith(w)));
+      if (hit) names.forEach((n) => { if (n !== q && !out.includes(n)) out.push(n); });
     });
+    // Nothing known: offer smaller, timed versions of what they typed.
+    if (!out.length && q.length >= 2 && !/\d/.test(q)) out.push(`${q} for 5 minutes`, `${q} for 2 minutes`);
     return out.slice(0, 4);
   }
   const REFLECTIONS = [
@@ -72,7 +85,6 @@
     'Tried something new.',
     '',
   ];
-  const PHOTO_TONES = [['#f6d365', '#fda085'], ['#a1c4fd', '#c2e9fb'], ['#d4fc79', '#96e6a1'], ['#fbc2eb', '#a6c1ee'], ['#ffecd2', '#fcb69f'], ['#84fab0', '#8fd3f4']];
 
   // Mix two #rrggbb colours: t = 0 keeps a, t = 1 gives b.
   function mix(a, b, t) {
@@ -122,39 +134,37 @@
   }
   // A just-planted habit with no snaps yet.
   const sproutSVG = () => '<svg class="flower" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 62 V44" stroke="#4f8a3a" stroke-width="3" stroke-linecap="round"/><path d="M32 48 C26 47 22 42 21 37 C27 38 31 42 32 48Z" fill="#5f9e45"/><path d="M32 46 C38 45 42 40 43 35 C37 36 33 40 32 46Z" fill="#6fb04f"/></svg>';
-  function placeholderPhoto(seed) {
-    const [a, b] = pick(PHOTO_TONES, seed);
-    const x = 60 + Math.floor(hash(seed + 'x') * 180), y = 80 + Math.floor(hash(seed + 'y') * 160);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><circle cx="${x}" cy="${y}" r="70" fill="#fff" opacity=".35"/><rect x="40" y="250" width="220" height="110" rx="18" fill="#fff" opacity=".25"/></svg>`;
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  }
-  const photoSrc = (e) => e.photo || placeholderPhoto(e.seed || e.id);
+  // Sample photos (free food photos from Unsplash, plus the one from the Figma file) for snaps without a real photo.
+  const FOOD_PHOTOS = Array.from({ length: 11 }, (_, i) => `assets/food/food-${i}.jpg`);
+  const foodPhoto = (seed) => FOOD_PHOTOS[Math.floor(hash(String(seed)) * FOOD_PHOTOS.length)];
+  const photoSrc = (e) => e.photo || foodPhoto(e.seed || e.id);
 
   // ─── State ───
   function seedState() {
     const t = realToday();
-    const start = addDays(t, -28);
-    const mk = (id, name, days, time, flower) => ({ id, name, days, time, reminder: false, flower, created: start, deletedOn: null });
+    // Returning user: three healthy habits with running streaks, started at different times.
+    const mk = (id, name, days, repeat, time, flower, ago) => ({ id, name, days, repeat, time, reminder: false, before: 0, flower, created: addDays(t, -ago), deletedOn: null });
     const habits = [
-      mk('h-read', 'Read 10 pages', [0, 1, 2, 3, 4, 5, 6], '21:30', 'tulip'),
-      mk('h-swim', 'Swim 30 minutes', [1, 3], '07:00', 'cornflower'),
-      mk('h-stretch', 'Stretch 10 minutes', [0, 1, 2, 3, 4], '08:00', 'lavender'),
+      mk('h-read', 'Read 10 pages', [0, 1, 2, 3, 4, 5, 6], 'daily', '21:30', 'poppy', 62),
+      mk('h-swim', 'Swim 30 minutes', [0, 2, 4], 'weekly', '07:00', 'lavender', 45),
+      mk('h-stretch', 'Stretch 10 minutes', [0, 1, 2, 3, 4], 'weekly', '08:00', 'sunflower', 24),
     ];
-    // Skipped scheduled days, counted back from the most recent one (0 = last scheduled day).
-    // Read: one skip that recovered. Swim: last session skipped (Wilting).
-    // Stretch: an older run of 3 skips reset the streak (grey flowers), then 2 recent skips (Withered).
-    const skips = { 'h-read': [8], 'h-swim': [0], 'h-stretch': [0, 1, 9, 10, 11] };
+    // Skipped scheduled days, counted back from the most recent one (0 = last scheduled day before today).
+    // Read: three skips in a row a month ago reset its streak (those flowers are grey), then a clean run.
+    // Swim: one skip that recovered. Stretch: no skips.
+    const skips = { 'h-read': [21, 22, 23], 'h-swim': [5], 'h-stretch': [] };
     const entries = [];
+    const add = (h, d) => entries.push({ id: `seed-${h.id}-${d}`, date: d, habitId: h.id, flower: h.flower, photo: null, seed: h.id + d, reflection: pick(REFLECTIONS, h.id + d), ts: 0 });
     habits.forEach((h) => {
       const sched = [];
-      for (let d = start; d < t; d = addDays(d, 1)) if (h.days.includes(dow(d))) sched.push(d);
-      sched.forEach((d, j) => {
-        if (skips[h.id].includes(sched.length - 1 - j)) return;
-        entries.push({ id: `seed-${h.id}-${d}`, date: d, habitId: h.id, flower: h.flower, photo: null, seed: h.id + d, reflection: pick(REFLECTIONS, h.id + d), ts: 0 });
-      });
+      for (let d = h.created; d < t; d = addDays(d, 1)) if (h.days.includes(dow(d))) sched.push(d);
+      sched.forEach((d, j) => { if (!skips[h.id].includes(sched.length - 1 - j)) add(h, d); });
     });
-    return { v: 3, dayOffset: 0, habits, entries, settings: { permission: 'default', fired: {} }, fakeCamera: false };
+    add(habits[0], t); // Reading is already done today.
+    return { v: 3, dayOffset: 0, onboarded: true, habits, entries, settings: { permission: 'default', fired: {} }, fakeCamera: false };
   }
+  // New user: no habits, no photos, real date, and onboarding first.
+  const emptyState = (fakeCamera = false) => ({ v: 3, dayOffset: 0, onboarded: false, habits: [], entries: [], settings: { permission: 'default', fired: {} }, fakeCamera });
   function load() {
     try {
       const raw = localStorage.getItem(STORE_KEY);
@@ -175,7 +185,20 @@
   // Skip a scheduled day: Healthy → Wilting → Withered → streak resets and flowers turn grey.
   const activeHabits = () => S.habits.filter((h) => !h.deletedOn);
   const habitById = (id) => S.habits.find((h) => h.id === id);
-  const isScheduled = (h, d) => h.days.includes(dow(d));
+  const weekStart = (k) => addDays(k, -dow(k));
+  const isScheduled = (h, d) => {
+    if (h.repeat === 'monthly') {
+      // Chosen dates of the month; a date past the month's end (e.g. 31 in April) falls on its last day.
+      const dt = parseKey(d), last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+      return (h.monthDays || []).some((n) => Math.min(n, last) === dt.getDate());
+    }
+    if (!h.days.includes(dow(d))) return false;
+    if (h.repeat === 'biweekly') {
+      const weeks = Math.round((parseKey(weekStart(d)) - parseKey(weekStart(h.created))) / 864e5 / 7);
+      return ((weeks % 2) + 2) % 2 === 0;
+    }
+    return true;
+  };
   const habitDates = (h) => new Set(S.entries.filter((e) => e.habitId === h.id).map((e) => e.date));
 
   function habitState(h) {
@@ -230,6 +253,12 @@
     `<div class="nav-head"><button class="btn-icon outline" data-action="back" aria-label="Back"><i class="ti ti-chevron-left"></i></button><div class="title">${esc(title)}</div><div class="right">${right}</div></div>`;
   function scheduleText(h) {
     const d = [...h.days].sort();
+    const names = d.map((i) => DAY_SHORT[i]).join(', ');
+    if (h.repeat === 'biweekly') return `Every 2 weeks on ${names}`;
+    if (h.repeat === 'monthly') {
+      const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+      return `Monthly on the ${[...(h.monthDays || [])].sort((a, b) => a - b).map(ord).join(', ')}`;
+    }
     if (d.length === 7) return 'Every day';
     if (d.join() === '0,1,2,3,4') return 'Weekdays';
     if (d.join() === '5,6') return 'Weekends';
@@ -237,6 +266,16 @@
   }
 
   const STAGE_CHIP = { new: 'Not started', healthy: 'Healthy', wilting: 'Wilting', withered: 'Withered', reset: 'Streak reset' };
+  // Today card health bar: label and filled segments (of 3) per look.
+  const HEALTH = { new: ['NOT STARTED', 0], healthy: ['HEALTHY', 3], wilting: ['WILTING', 2], withered: ['WITHERED', 1], dead: ['STREAK RESET', 0] };
+  // Crops of the bouquet illustration (from the Figma design), matched to the habit's flower type:
+  // round flowers → the orange bloom, spikes → the lavender, sunflower → the yellow star.
+  const ART_CROP = {
+    bloom: 'width:287.09%;height:425.17%;left:-116.1%;top:-97.67%',
+    spike: 'width:287.09%;height:425.17%;left:-43.54%;top:-86.34%',
+    star: 'width:347.7%;height:514.93%;left:-222.13%;top:-101.28%',
+  };
+  const ART_FOR = { poppy: 'bloom', daisy: 'bloom', cornflower: 'bloom', tulip: 'spike', lavender: 'spike', sunflower: 'star' };
   const stageChip = (st) => `<span class="chip ${st.stage}"><span class="dot"></span>${STAGE_CHIP[st.stage]}</span>`;
   function stageMsg(h, st) {
     const skipped = st.skippedOn ? fmtDay(st.skippedOn, { weekday: 'long' }) : '';
@@ -256,127 +295,135 @@
     const hs = activeHabits();
     const due = hs.filter((h) => isScheduled(h, t));
     const done = due.filter((h) => habitState(h).recordedToday).length;
-    const cards = hs.map((h) => {
-      const st = habitState(h);
+    // Done cards sink to the bottom; the rest keep their order.
+    const rows = hs.map((h) => ({ h, st: habitState(h) }))
+      .sort((a, b) => Number(a.st.recordedToday) - Number(b.st.recordedToday));
+    const cards = rows.map(({ h, st }) => {
       const look = { new: 'new', healthy: 'healthy', wilting: 'wilting', withered: 'withered', reset: 'dead' }[st.stage];
-      const badge = st.recordedToday ? '<span class="plot-badge done"><i class="ti ti-check"></i></span>'
-        : look === 'withered' ? '<svg class="plot-alert" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 3.5 21 19H3Z" fill="var(--danger)" stroke="var(--danger)" stroke-width="5" stroke-linejoin="round"/><rect x="10.8" y="7.5" width="2.4" height="7" rx="1.2" fill="#fff"/><circle cx="12" cy="17.4" r="1.4" fill="#fff"/></svg>' : '';
-      return `<div class="card habit-card is-${look}">
-        <button class="habit-main tappable" data-action="edit-habit" data-id="${h.id}" aria-label="Edit ${esc(h.name)}, ${esc(STAGE_CHIP[st.stage])}">
-          <span class="plot" aria-hidden="true">${look === 'new' ? sproutSVG() : flowerSVG(h.flower, look)}${badge}</span>
-          <div class="grow">
-            <div class="h3">${esc(h.name)}</div>
-            <div class="xs muted">${esc(scheduleText(h))}${h.reminder ? ` · <i class="ti ti-bell" aria-label="Reminder"></i> ${esc(fmtTime(h.time))}` : ''}</div>
-            <div class="habit-meta">${stageChip(st)}</div>
+      const [label, filled] = HEALTH[look];
+      const bars = [0, 1, 2].map((i) => `<span class="${i < filled ? 'on' : ''}"></span>`).join('');
+      const art = ART_CROP[ART_FOR[h.flower] || 'bloom'];
+      const done = st.recordedToday;
+      return `<div class="hcard is-${look}${done ? ' is-done' : ''}">
+        <div class="hcard-art" aria-hidden="true">
+          <span class="hcard-streak"><img src="assets/lightning.svg" width="12" height="12" alt="">${st.streak}</span>
+          ${look === 'new' ? `<span class="hcard-sprout">${sproutSVG()}</span>` : `<span class="hcard-bouquet"><img src="assets/garden-art.png" alt="" style="${art}"></span>`}
+        </div>
+        <div class="hcard-body">
+          <div class="hcard-top">
+            <button class="hcard-text" data-action="edit-habit" data-id="${h.id}" aria-label="Edit ${esc(h.name)}, ${esc(STAGE_CHIP[st.stage])}${done ? ', done today' : ''}, streak ${st.streak}">
+              <span class="hcard-title">${esc(h.name)}</span>
+              <span class="hcard-sub">${esc(scheduleText(h))}</span>
+            </button>
+            ${done ? '<span class="hcard-action done" role="img" aria-label="Done today"><img src="assets/check.svg" width="16" height="16" alt=""></span>'
+              : `<button class="hcard-action" data-action="snap-habit" data-id="${h.id}" aria-label="Snap ${esc(h.name)}"><img src="assets/camera.svg" width="16" height="16" alt=""></button>`}
           </div>
-          <div class="habit-streak"><div class="n">${st.streak}</div><div class="xs muted">streak</div></div>
-        </button>
-        <div class="habit-foot"><span class="xs muted grow">${esc(stageMsg(h, st))}</span>
-          ${st.recordedToday ? '' : `<button class="btn-icon outline" data-action="snap-habit" data-id="${h.id}" aria-label="Snap ${esc(h.name)}"><i class="ti ti-camera"></i></button>`}</div>
+          <div class="hcard-health"><span class="hcard-label">${label}</span><span class="hcard-bars">${bars}</span></div>
+        </div>
       </div>`;
     }).join('');
-    return `<div class="scroll">
-      <header class="top"><p class="eyebrow">${esc(fmtDay(t))}</p><h1 class="h1">Today</h1>
-        <p class="small muted" style="margin-top:6px">${due.length ? `${done} of ${due.length} scheduled habits done` : 'No habits scheduled today. Nothing will wilt.'}</p></header>
-      ${hs.length ? `<div class="stack-3">${cards}</div>
-        <button class="btn btn-primary btn-block" style="margin-top:20px" data-action="snap"><i class="ti ti-camera"></i>Snap a habit</button>
-        <button class="btn btn-secondary btn-block" style="margin-top:12px" data-action="new-habit"><i class="ti ti-plus"></i>New habit</button>`
+    return `<div class="scroll today">
+      <header class="today-head">
+        <div class="today-titles"><p>${esc(fmtDay(t))}</p><h1>Today</h1>
+          <p class="today-sum">${due.length ? `${done} of ${due.length} scheduled habits done` : 'No habits scheduled today'}</p></div>
+        <button class="add-habit" data-action="new-habit"><img src="assets/plus.svg" width="16" height="16" alt="">Habit</button>
+      </header>
+      ${hs.length ? `<div class="hcards">${cards}</div>`
         : `<div class="empty"><div class="flowers">${flowerSVG('tulip')}${flowerSVG('sunflower')}${flowerSVG('cornflower')}</div>
           <div class="stack-2"><h2 class="h2">Plant your first habit</h2><p class="small muted">Pick a habit, the days you'll do it and a flower. Each time you snap it, a flower grows.</p></div>
           <button class="btn btn-primary btn-block" data-action="new-habit">New habit</button></div>`}
     </div>`;
   }
 
+  // ─── Garden (redesign): one habit at a time, a month card per month since it was created ───
+  // Bouquet crops for a calendar day, one per art type (the "bloom" crop is from the Figma design;
+  // the others are the Today-card crops scaled to the same zoom).
+  const CELL_CROP = {
+    bloom: 'width:337.35%;height:412.18%;left:-145.87%;top:-84.14%',
+    spike: 'width:337.35%;height:412.18%;left:-60%;top:-82.2%',
+    star: 'width:337.35%;height:412.18%;left:-214.1%;top:-71%',
+  };
+  const shortTime = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return `${h % 12 || 12}${m ? `:${pad(m)}` : ''} ${h < 12 ? 'am' : 'pm'}`; };
+  const maskIcon = (name, cls = '') => `<span class="mask-icon ${cls}" style="--icon:url(assets/${name}.svg)" aria-hidden="true"></span>`;
+
   function screenGarden() {
-    const seg = (id, label) => `<button data-action="garden-view" data-v="${id}" aria-pressed="${UI.gardenView === id}">${label}</button>`;
-    return `<div class="scroll">
-      <header class="top"><h1 class="h1">Garden</h1></header>
-      <div class="segmented" role="group" aria-label="Garden view">${seg('garden', 'Garden')}${seg('calendar', 'Calendar')}</div>
-      ${UI.gardenView === 'garden' ? gardenMeadow() : gardenCalendar()}
-    </div>`;
-  }
-
-  function gardenMeadow() {
-    const states = {};
-    S.habits.forEach((h) => { states[h.id] = habitState(h); });
-    const es = [...S.entries].filter((e) => e.date <= today()).sort((a, b) => (a.date === b.date ? a.ts - b.ts : a.date < b.date ? -1 : 1));
-    if (!es.length) {
-      return `<div class="empty"><div class="flowers">${flowerSVG('daisy')}</div><p class="small muted">Your garden is empty. Snap a habit to plant the first flower.</p></div>`;
-    }
-    const blooms = es.map((e) => {
-      const h = habitById(e.habitId);
-      const fs = flowerStage(e, states[e.habitId]);
-      const lift = Math.round(hash(e.id) * 10);
-      return `<button class="bloom st-${fs}${UI.planted === e.id ? ' planted' : ''}" style="--lift:${lift}px" data-action="day" data-date="${e.date}" data-habit="${e.habitId}"
-        aria-label="${esc(`${h ? h.name : 'Habit'}, ${fmtDay(e.date, { month: 'short', day: 'numeric' })}, ${fs === 'dried' ? 'grey after a reset' : fs}`)}">${stagedFlower(e, fs)}</button>`;
-    }).join('');
-    const legend = S.habits.filter((h) => S.entries.some((e) => e.habitId === h.id)).map((h) => {
-      const st = states[h.id];
-      const n = S.entries.filter((e) => e.habitId === h.id).length;
-      const look = { healthy: 'healthy', wilting: 'wilting', withered: 'withered', reset: 'dead' }[st.stage] || 'healthy';
-      return `<div class="list-row"><span class="habit-icon" aria-hidden="true">${flowerSVG(h.flower, look)}</span><div class="grow"><div class="h3">${esc(h.name)}</div><div class="xs muted">${n} flower${n === 1 ? '' : 's'}${h.deletedOn ? ' · Habit deleted' : ''}</div></div>${h.deletedOn ? '' : stageChip(st)}</div>`;
-    }).join('');
-    return `<section class="section">
-        <div class="garden-bed meadow" aria-label="All flowers, oldest first">${blooms}</div>
-        <p class="xs muted" style="margin-top:8px">One flower for every snap, oldest first. Tap a flower to see its photo.</p>
-      </section>
-      <section class="section"><h2 class="h2 section-head">Habits in this garden</h2><div class="card">${legend}</div></section>`;
-  }
-
-  function gardenCalendar() {
     const hs = activeHabits();
-    if (!hs.length) return '<div class="empty"><p class="small muted">Create a habit to see its calendar.</p></div>';
+    // Selected chip uses the filled icon, the other the regular one.
+    const chip = (id, icon, label) => { const on = UI.gardenView === id; return `<button class="view-chip" data-action="garden-view" data-v="${id}" aria-pressed="${on}">${maskIcon(on ? icon + '-fill' : icon)}${label}</button>`; };
+    const chips = `<div class="view-chips" role="group" aria-label="Show calendar as">${chip('garden', 'flower-tulip', 'Garden')}${chip('photo', 'images-square', 'Photo')}</div>`;
+    if (!hs.length) {
+      return `<div class="garden2">${chips}<div class="empty"><div class="flowers">${flowerSVG('daisy')}</div><p class="small muted">Your garden is empty. Create a habit and snap it to plant the first flower.</p>
+        <button class="btn btn-primary btn-block" data-action="new-habit">New habit</button></div></div>`;
+    }
     if (!habitById(UI.calHabit) || habitById(UI.calHabit).deletedOn) UI.calHabit = hs[0].id;
     const h = habitById(UI.calHabit);
     const st = habitState(h);
-    const rec = habitDates(h);
-    const t = today();
-    const end = addDays(t, 6 - dow(t) - UI.calPage * 35);
-    const start = addDays(end, -34);
-    let cells = '';
-    for (let i = 0; i < 35; i++) {
-      const d = addDays(start, i);
-      const n = parseKey(d).getDate();
-      if (d > t) { cells += `<div class="tile future" aria-hidden="true"><span class="tile-date">${n}</span></div>`; continue; }
-      let cls = 'tile', inner = `<span class="tile-date">${n}</span>`, label = fmtDay(d, { weekday: 'short', month: 'short', day: 'numeric' });
-      const sched = isScheduled(h, d);
-      if (rec.has(d)) {
-        const e = entriesOn(d, h.id)[0];
-        const fs = flowerStage(e, st);
-        cls += ` st-${fs}`;
-        inner = stagedFlower(e, fs);
-        label += ', recorded';
-      } else if (d === t) {
-        label += sched ? ', due today' : ', not scheduled';
-        if (!sched) cls += ' rest';
-      } else if (sched && st.first && d > st.first) {
-        cls += ' missed';
-        inner = `<span class="tile-date">${n}</span><span class="soil"></span>`;
-        label += ', skipped';
-      } else {
-        cls += sched ? ' blank' : ' rest';
-        label += sched ? '' : ', not scheduled';
-      }
-      if (d === t) cls += ' today';
-      cells += `<button class="${cls}" data-action="day" data-date="${d}" data-habit="${h.id}" aria-label="${esc(label)}">${inner}</button>`;
-    }
-    const chips = hs.map((x) => `<button class="chip habit-chip" data-action="cal-habit" data-id="${x.id}" aria-pressed="${x.id === h.id}"><span class="mini">${flowerSVG(x.flower)}</span>${esc(x.name)}</button>`).join('');
-    return `<div class="habit-chips">${chips}</div>
-      <section class="card-raised" style="margin-top:16px">
-        <div class="streak-card"><div><div class="streak-num">${st.streak}</div><div class="streak-label">${esc(h.name)} streak</div></div><div style="margin-left:auto">${stageChip(st)}</div></div>
-        <p class="garden-msg">${esc(stageMsg(h, st))}</p>
-      </section>
-      <section class="section">
-        <div class="row-between section-head">
-          <div><h2 class="h2">${esc(scheduleText(h))}</h2><p class="xs muted" style="margin-top:4px">${esc(`${fmtShort(start)} – ${fmtShort(end)}`)}</p></div>
-          <div class="row" style="gap:8px">
-            <button class="btn-icon outline" data-action="cal-page" data-dir="1" aria-label="Earlier weeks"><i class="ti ti-chevron-left"></i></button>
-            <button class="btn-icon outline" data-action="cal-page" data-dir="-1" aria-label="Later weeks" ${UI.calPage === 0 ? 'disabled' : ''}><i class="ti ti-chevron-right"></i></button>
-          </div>
+    const look = { new: 'new', healthy: 'healthy', wilting: 'wilting', withered: 'withered', reset: 'dead' }[st.stage];
+    const [label, filled] = HEALTH[look];
+    const bars = [0, 1, 2].map((i) => `<span class="${i < filled ? 'on' : ''}"></span>`).join('');
+    const many = hs.length > 1;
+    const caret = (dir, icon, text) => many ? `<button class="caret-btn" data-action="garden-habit" data-dir="${dir}" aria-label="${text}"><img src="assets/${icon}.svg" width="16" height="16" alt=""></button>` : '<span class="caret-btn" aria-hidden="true"></span>';
+    return `<div class="garden2">
+      ${chips}
+      <div class="gh-body${UI.slide ? ` slide-${UI.slide}` : ''}">
+        <div class="gh-head">
+          <div class="gh-title">${caret(-1, 'caret-left', 'Previous habit')}<h1>${esc(h.name)}</h1>${caret(1, 'caret-right', 'Next habit')}</div>
+          <p class="gh-when"><img src="assets/clock.svg" width="16" height="16" alt="">${esc(scheduleText(h))} at ${esc(shortTime(h.time))}</p>
+          <div class="gh-health is-${look}"><span class="hcard-health"><span class="hcard-label">${label}</span><span class="hcard-bars">${bars}</span></span>
+            <span class="gh-streak" aria-label="Streak ${st.streak}"><img src="assets/lightning.svg" width="12" height="12" alt="">${st.streak}</span></div>
         </div>
-        <div class="garden-bed"><div class="weekdays" aria-hidden="true">${'MTWTFSS'.split('').map((c) => `<span>${c}</span>`).join('')}</div><div class="garden">${cells}</div></div>
-        <div class="legend"><span><span class="sw">${flowerSVG(h.flower)}</span>Recorded</span><span><span class="sw"><span class="soil"></span></span>Skipped</span><span><span class="sw rest"></span>Not scheduled</span></div>
-      </section>`;
+        <div class="cal-wrap">
+          <img class="cal-fade" src="assets/calendar-fade.png" alt="" aria-hidden="true">
+          <div class="cal-scroll" id="cal-scroll">${monthCards(h, st)}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function monthCards(h, st) {
+    const t = today();
+    const rec = habitDates(h);
+    const art = CELL_CROP[ART_FOR[h.flower] || 'bloom'];
+    const photo = UI.gardenView === 'photo';
+    const first = parseKey(h.created < t ? h.created : t);
+    const last = parseKey(t);
+    const months = [];
+    for (let y = first.getFullYear(), m = first.getMonth(); y < last.getFullYear() || (y === last.getFullYear() && m <= last.getMonth()); m === 11 ? (y++, m = 0) : m++) months.push([y, m]);
+    const head = '<div class="cal-week cal-dow" aria-hidden="true">' + 'MTWTFSS'.split('').map((c) => `<span>${c}</span>`).join('') + '</div>';
+    const cards = months.map(([y, m]) => {
+      const firstKey = keyOf(new Date(y, m, 1));
+      const start = addDays(firstKey, -dow(firstKey));
+      const daysIn = new Date(y, m + 1, 0).getDate();
+      const weeks = Math.ceil((dow(firstKey) + daysIn) / 7);
+      let rows = '';
+      for (let w = 0; w < weeks; w++) {
+        let cells = '';
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(start, w * 7 + i);
+          const dt = parseKey(d);
+          const n = dt.getDate();
+          if (dt.getMonth() !== m) { cells += `<span class="cal-day other" aria-hidden="true">${n}</span>`; continue; }
+          const e = rec.has(d) && d <= t ? entriesOn(d, h.id)[0] : null;
+          const dateLabel = fmtDay(d, { weekday: 'long', month: 'long', day: 'numeric' });
+          if (e) {
+            const dried = flowerStage(e, st) === 'dried';
+            const img = photo ? `<img class="cal-photo" src="${photoSrc(e)}" alt="">` : `<img class="cal-art" src="assets/garden-art.png" alt="" style="${art}">`;
+            cells += `<button class="cal-day has-entry${photo ? ' has-photo' : ''}${dried ? ' dried' : ''}" data-action="day" data-date="${d}" data-habit="${h.id}" aria-label="${esc(`${dateLabel}, done${dried ? ', grey after a streak reset' : ''}`)}">${img}</button>`;
+          } else {
+            cells += `<button class="cal-day${d === t ? ' today' : ''}" data-action="day" data-date="${d}" data-habit="${h.id}" aria-label="${esc(dateLabel)}"${d > t ? ' disabled' : ''}>${n}</button>`;
+          }
+        }
+        rows += `<div class="cal-week">${cells}</div>`;
+      }
+      return `<section class="cal-month" aria-label="${esc(new Date(y, m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}">
+        <h2>${esc(new Date(y, m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</h2>
+        <div class="cal-grid">${head}<div class="cal-weeks">${rows}</div></div></section>`;
+    });
+    // A bee flies along a dashed trail between each month and the next.
+    const bee = `<div class="cal-link" aria-hidden="true"><div class="bee-group"><div class="bee-inner">
+        <div class="bee-trail"><div class="bee-trail-box"><img src="assets/bee-trail.svg" alt=""></div></div>
+        <div class="bee"><img src="assets/bee.png" alt=""></div></div></div></div>`;
+    return cards.join(bee);
   }
 
   function screenSettings() {
@@ -400,34 +447,79 @@
     </div>`;
   }
 
+  // ─── Onboarding (new users): three screens, then create the first habit ───
+  const ONBOARDING = [
+    null, // Welcome screen, drawn separately.
+    { img: 'assets/onboard-camera.png', w: 280, h: 280, title: 'Start a habit.<br>Record it.', body: 'Record each time you begin something: a workout, a study session, a walk.', cta: 'Continue' },
+    { img: 'assets/onboard-garden.png', w: 234, h: 280, title: 'Watch your garden grow', body: 'Every snap plants a new flower. Keep showing up, and watch your garden bloom over time.', cta: 'Create your first habit' },
+  ];
+  function screenOnboarding() {
+    const i = UI.onb || 0, o = ONBOARDING[i];
+    const bars = ONBOARDING.map((_, j) => `<span class="${j <= i ? 'on' : ''}"></span>`).join('');
+    const body = !o
+      ? `<div class="onb-body onb-welcome"><div class="onb-brand"><p>Your own digital garden</p><h1>Snappp!</h1></div>
+          <button class="onb-cta" data-action="onb-next">Continue</button></div>
+         <div class="onb-bouquet" aria-hidden="true"><img src="assets/garden-art.png" alt=""></div>`
+      : `<div class="onb-body"><img class="onb-img" src="${o.img}" width="${o.w}" height="${o.h}" alt="">
+          <div class="onb-text"><h1>${o.title}</h1><p>${o.body}</p></div>
+          <div class="onb-foot"><button class="onb-skip" data-action="onb-done">Skip</button><button class="onb-cta" data-action="${i === ONBOARDING.length - 1 ? 'onb-done' : 'onb-next'}">${o.cta}</button></div></div>`;
+    return `<section class="onb${UI.slide ? ' slide-' + UI.slide : ''}" aria-label="Welcome, step ${i + 1} of ${ONBOARDING.length}"><div class="onb-bars" aria-hidden="true">${bars}</div>${body}</section>`;
+  }
+
+  // ─── Habit form (redesign): step 1 seeds + name, step 2 reminders ───
+  const SEEDS = [
+    { art: 'bloom', flower: 'poppy', name: 'Poppy', crop: 'width:308.54%;height:329%;left:-128.33%;top:-64.5%' },
+    { art: 'spike', flower: 'lavender', name: 'Lavender', crop: 'width:308.54%;height:329%;left:-50.6%;top:-55.6%' },
+    { art: 'star', flower: 'sunflower', name: 'Sunflower', crop: 'width:308.54%;height:329%;left:-191.5%;top:-46.7%' },
+  ];
+  const seedIndex = (flower) => Math.max(0, SEEDS.findIndex((x) => x.art === (ART_FOR[flower] || 'bloom')));
+  const REPEATS = [['daily', 'Daily'], ['weekly', 'Weekly'], ['biweekly', 'Every two weeks'], ['monthly', 'Monthly']];
+  const BEFORE = [[0, 'At the habit time'], [10, '10 minutes before'], [30, '30 minutes before'], [60, '1 hour before']];
+  const capFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
   function screenHabitForm(v) {
     const err = v.err || {};
-    const sugg = suggestionsFor(v.title);
-    const dayBtns = DAY_SHORT.map((d, i) => `<button type="button" data-action="hf-day" data-d="${i}" aria-pressed="${v.days.includes(i)}" aria-label="${d}">${d[0]}</button>`).join('');
+    const head = (title) => `<header class="hf-head"><button class="hf-back" data-action="hf-back" aria-label="Back"><img src="assets/caret-left-24.svg" width="24" height="24" alt=""></button><h1>${title}</h1></header>`;
+    if (v.step !== 2) {
+      const seed = SEEDS[seedIndex(v.flower)];
+      return `<div class="hf">
+        ${head(v.id ? 'Edit your habit' : 'Define your habit')}
+        <section class="hf-sec hf-seeds"><h2>Choose the seeds</h2>
+          <div class="seed-picker">
+            <button class="seed-nav" data-action="hf-seed" data-dir="-1" aria-label="Previous seeds"><img src="assets/caret-left-24.svg" width="24" height="24" alt=""></button>
+            <div class="seed-card" role="img" aria-label="${esc(seed.name)} seeds"><img src="assets/garden-art.png" alt="" style="${seed.crop}"></div>
+            <button class="seed-nav" data-action="hf-seed" data-dir="1" aria-label="Next seeds"><img src="assets/caret-right-24.svg" width="24" height="24" alt=""></button>
+          </div></section>
+        <section class="hf-sec hf-name"><div class="hf-label"><h2>Name your habit</h2><p>Start with something small and specific</p></div>
+          <input class="hf-input${err.name ? ' error' : ''}" data-input="hf-name" maxlength="40" autocomplete="off" placeholder="Try “Read” or “Run”" value="${esc(v.title)}" aria-label="Habit name">
+          ${err.name ? `<p class="hf-err">${esc(err.name)}</p>` : ''}
+          <div class="hf-suggest" id="hf-suggestions" aria-label="Suggestions">${suggestionHTML(suggestionsFor(v.title))}</div></section>
+        <button class="hf-cta" data-action="hf-next">Next</button>
+      </div>`;
+    }
+    const monthBtns = Array.from({ length: 31 }, (_, i) => i + 1).map((n) => `<button class="hf-mday" data-action="hf-mday" data-n="${n}" aria-pressed="${v.monthDays.includes(n)}" aria-label="Day ${n}">${n}</button>`).join('');
+    const dayBtns = 'MTWTFSS'.split('').map((c, i) => `<button class="hf-day" data-action="hf-day" data-d="${i}" aria-pressed="${v.days.includes(i)}" aria-label="${DAY_SHORT[i]}">${c}</button>`).join('');
     const blocked = S.settings.permission === 'denied';
-    return `${navHead(v.id ? 'Edit habit' : 'New habit')}
-      <div class="scroll"><form class="stack-5" data-form="habit" novalidate>
-        <label class="field ${err.name ? 'error' : ''}"><span>Name</span>
-          <input name="title" data-input="hf-name" maxlength="40" autocomplete="off" placeholder="Try “Read” or “Run”" value="${esc(v.title)}">
-          <div class="suggestions" id="hf-suggestions">${suggestionHTML(sugg)}</div>
-          ${err.name ? `<div class="field-err">${esc(err.name)}</div>` : ''}</label>
-        <div><div class="field-label">Repeats on</div>
-          <div class="day-picker" role="group" aria-label="Days of the week">${dayBtns}</div>
-          <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="chip" data-action="hf-preset" data-p="all">Every day</button><button type="button" class="chip" data-action="hf-preset" data-p="weekdays">Weekdays</button><button type="button" class="chip" data-action="hf-preset" data-p="weekends">Weekends</button></div>
-          ${err.days ? `<div class="field-err">${esc(err.days)}</div>` : '<div class="field-help">Flowers only wilt when you skip one of these days.</div>'}</div>
-        <div><div class="field-label">Reminder</div><div class="card" style="padding:4px 16px">
-          <div class="list-row"><div class="grow"><div class="h3">Remind me</div><div class="xs muted">On scheduled days only</div></div>
-            <label class="switch"><input type="checkbox" data-change="hf-reminder" ${v.reminder ? 'checked' : ''} aria-label="Remind me"><span class="knob"></span></label></div>
-          <div class="list-row"><div class="grow"><div class="h3">Time</div></div><input class="time-input" type="time" data-change="hf-time" value="${esc(v.time)}" aria-label="Reminder time"></div>
-        </div>${blocked ? '<p class="notice">Notifications are blocked for Snappp. Turn them on in your phone\'s Settings to get reminders.</p>' : ''}</div>
-        <div><div class="field-label">Flower</div>
-          <div class="flower-picker">${FLOWERS.map((f) => `<button type="button" class="flower-opt" data-action="hf-flower" data-id="${f.id}" aria-pressed="${v.flower === f.id}">${flowerSVG(f.id)}${esc(f.name)}</button>`).join('')}</div>
-          <div class="field-help">${v.id ? 'New snaps grow this flower. Flowers already planted keep their look.' : 'Every snap of this habit plants one of these.'}</div></div>
-        <button class="btn btn-primary btn-block" type="submit">${v.id ? 'Save changes' : 'Create habit'}</button>
-        ${v.id ? '<button type="button" class="btn btn-ghost btn-block btn-danger-text" data-action="hf-delete"><i class="ti ti-trash"></i>Delete habit</button>' : ''}
-      </form></div>`;
+    return `<div class="hf">
+      ${head('Reminders')}
+      <section class="hf-sec"><h2>Repeat</h2>
+        <div class="hf-repeat" role="group" aria-label="Repeat">${REPEATS.map(([id, label]) => `<button class="hf-chip" data-action="hf-repeat" data-r="${id}" aria-pressed="${v.repeat === id}">${label}</button>`).join('')}</div></section>
+      <section class="hf-sec"><h2>On</h2>
+        ${v.repeat === 'monthly' ? `<div class="hf-month" role="group" aria-label="Days of the month">${monthBtns}</div>` : `<div class="hf-days" role="group" aria-label="Days">${dayBtns}</div>`}
+        ${err.days ? `<p class="hf-err">${esc(err.days)}</p>` : ''}</section>
+      <section class="hf-sec"><h2>Habit time</h2>
+        <label class="hf-pill">${esc(fmtTime(v.time))}<input type="time" data-change="hf-time" value="${esc(v.time)}" aria-label="Habit time"></label></section>
+      <section class="hf-sec hf-grow">
+        <div class="hf-row"><h2>Send reminder</h2>
+          <label class="hf-switch"><input type="checkbox" data-change="hf-reminder" ${v.reminder ? 'checked' : ''} aria-label="Send reminder"><span></span></label></div>
+        <label class="hf-pill${v.reminder ? '' : ' off'}">${esc((BEFORE.find(([m]) => m === v.before) || BEFORE[0])[1])}<img src="assets/caret-down.svg" width="16" height="16" alt="" class="hf-caret">
+          <select data-change="hf-before" aria-label="When to remind" ${v.reminder ? '' : 'disabled'}>${BEFORE.map(([m, label]) => `<option value="${m}" ${m === v.before ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+        ${blocked ? '<p class="hf-help">Notifications are blocked for Snappp. Turn them on in your phone\'s Settings to get reminders.</p>' : ''}</section>
+      <button class="hf-cta" data-action="hf-create">${v.id ? 'Save changes' : 'Create habit'}</button>
+      ${v.id ? '<button class="hf-delete" data-action="hf-delete">Delete habit</button>' : ''}
+    </div>`;
   }
-  const suggestionHTML = (list) => list.map((n) => `<button type="button" class="chip" data-action="hf-suggest" data-name="${esc(n)}">${esc(n)}</button>`).join('');
+  const suggestionHTML = (list) => list.map((n) => `<button type="button" class="hf-chip filled" data-action="hf-suggest" data-name="${esc(n)}">${esc(n)}</button>`).join('');
 
   function screenCapture(v) {
     const h = habitById(v.habitId);
@@ -485,11 +577,6 @@
       else if (h && !isToday) empty = `<p class="small muted">${esc(h.name)} was skipped on this day.</p>`;
       if (isToday && h && !h.deletedOn) empty += `<button class="btn btn-primary btn-block" style="margin-top:16px" data-action="snap-habit" data-id="${h.id}"><i class="ti ti-camera"></i>Snap ${esc(h.name)}</button>`;
       body = `<div class="sheet-head"><div><p class="eyebrow">${isToday ? 'Today' : esc(fmtDay(d, { weekday: 'long' }))}</p><h2 class="h2">${esc(fmtDay(d, { month: 'long', day: 'numeric' }))}</h2></div></div>${es.length ? items : empty}`;
-    } else if (sh.type === 'reset') {
-      body = `<div class="sheet-head"><h2 class="h2">Reset demo data?</h2></div>
-        <p class="small muted" style="margin-bottom:20px">Your habits, photos and reflections in this prototype will be cleared and the sample habits will come back.</p>
-        <button class="btn btn-dark btn-block" data-action="confirm-reset">Reset demo data</button>
-        <button class="btn btn-ghost btn-block" data-action="close-sheet">Cancel</button>`;
     } else if (sh.type === 'delete') {
       const h = habitById(sh.id);
       body = `<div class="sheet-head"><h2 class="h2">Delete ${esc(h.name)}?</h2></div>
@@ -510,19 +597,63 @@
     const app = $('#app');
     if (v && v.name === 'capture' && $('#cam-wrap')) return;
     $('#device').classList.toggle('dark-status', !!(v && v.name === 'capture'));
+    const onboarding = S.onboarded === false;
+    $('#device').classList.toggle('onboarding', onboarding);
     const sc = $('.scroll');
     const keep = sc && v && v.name === 'habitForm' ? sc.scrollTop : null;
     let html = '';
-    if (!v) html = { today: screenToday, garden: screenGarden, settings: screenSettings }[UI.tab]();
+    if (onboarding) html = screenOnboarding();
+    else if (!v) html = { today: screenToday, garden: screenGarden, settings: screenSettings }[UI.tab]();
     else html = { habitForm: screenHabitForm, capture: screenCapture, review: screenReview }[v.name](v);
-    const tab = (id, icon, label) => `<button class="tab ${UI.tab === id ? 'active' : ''}" data-action="tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''}><i class="ti ${icon}"></i>${label}</button>`;
-    app.innerHTML = html + (!v ? `<nav class="tabbar">${tab('today', 'ti-checklist', 'Today')}${tab('garden', 'ti-plant-2', 'Garden')}${tab('settings', 'ti-settings', 'Settings')}</nav>` : '');
+    const tab = (id, icon, label) => `<button class="tab ${UI.tab === id ? 'active' : ''}" data-action="tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''}><span class="tab-icon" style="--icon:url(assets/${icon}.svg)" aria-hidden="true"></span>${label}</button>`;
+    app.innerHTML = html + (!v && !onboarding ? `<nav class="tabbar">${tab('today', 'list-checks', 'Today')}${tab('garden', 'plant', 'Garden')}${tab('settings', 'user', 'Profile')}</nav>` : '');
     if (keep !== null && $('.scroll')) $('.scroll').scrollTop = keep;
+    // The garden calendar opens on the current month (the bottom); scroll up for older months.
+    const cal = $('#cal-scroll');
+    if (cal) cal.scrollTop = UI.calScroll != null ? cal.scrollHeight - UI.calScroll : cal.scrollHeight;
+    UI.calScroll = null;
+    UI.slide = null;
+    // Slide the next screen in from the right (onboarding → Define your habit).
+    if (UI.enter && app.firstElementChild) app.firstElementChild.classList.add('slide-in');
+    UI.enter = false;
     if (v && v.name === 'capture') startCamera();
     UI.planted = null;
     renderDemo();
   }
   function rerenderAll() { render(); renderSheet(); }
+  // Garden: move to the previous (-1) or next (+1) habit, wrapping around, with a slide.
+  function switchHabit(dir) {
+    const hs = activeHabits();
+    if (hs.length < 2) return;
+    const i = Math.max(0, hs.findIndex((x) => x.id === UI.calHabit));
+    UI.calHabit = hs[(i + dir + hs.length) % hs.length].id;
+    UI.slide = dir > 0 ? 'next' : 'prev';
+    render();
+  }
+  // Onboarding: swipe left for the next screen (after the last one, Define your habit), right to go back.
+  (() => {
+    let x0 = null, y0 = null;
+    document.addEventListener('pointerdown', (ev) => { if (ev.target.closest('.onb')) { x0 = ev.clientX; y0 = ev.clientY; } }, true);
+    document.addEventListener('pointerup', (ev) => {
+      if (x0 === null) return;
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (dx < 0) actions[(UI.onb || 0) >= ONBOARDING.length - 1 ? 'onb-done' : 'onb-next']();
+      else if (UI.onb > 0) { UI.onb -= 1; UI.slide = 'prev'; render(); }
+    }, true);
+  })();
+  // Swipe left or right on the garden to change habit.
+  (() => {
+    let x0 = null, y0 = null;
+    document.addEventListener('pointerdown', (ev) => { if (ev.target.closest('.gh-body')) { x0 = ev.clientX; y0 = ev.clientY; } }, true);
+    document.addEventListener('pointerup', (ev) => {
+      if (x0 === null) return;
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) switchHabit(dx < 0 ? 1 : -1);
+    }, true);
+  })();
   function goTab(tab) { stopCamera(); UI.tab = tab; UI.stack = []; closeSheet(); render(); const sc = $('.scroll'); if (sc) sc.scrollTop = 0; }
 
   function push(v) { UI.stack.push(v); render(); const sc = $('.scroll'); if (sc) sc.scrollTop = 0; }
@@ -552,17 +683,19 @@
   async function startCamera() {
     const shutter = $('.shutter');
     if (S.fakeCamera) {
+      // Demo camera: a random food photo with a slow handheld drift.
       const c = $('#fakecam'), ctx = c.getContext('2d');
+      const pic = new Image();
+      pic.src = FOOD_PHOTOS[Math.floor(Math.random() * FOOD_PHOTOS.length)];
       const t0 = performance.now();
       const draw = (now) => {
         const s = (now - t0) / 1000;
-        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-        g.addColorStop(0, `hsl(${(s * 20) % 360} 70% 70%)`);
-        g.addColorStop(1, `hsl(${(s * 20 + 60) % 360} 70% 55%)`);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        ctx.fillStyle = 'rgba(255,255,255,.35)';
-        ctx.beginPath(); ctx.arc(270 + Math.sin(s) * 120, 300 + Math.cos(s * 0.8) * 100, 110, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(80, 470, 380, 170);
+        ctx.fillStyle = '#222'; ctx.fillRect(0, 0, c.width, c.height);
+        if (pic.complete && pic.naturalWidth) {
+          const k = Math.max(c.width / pic.naturalWidth, c.height / pic.naturalHeight) * 1.08;
+          const w = pic.naturalWidth * k, h = pic.naturalHeight * k;
+          ctx.drawImage(pic, (c.width - w) / 2 + Math.sin(s * 0.7) * 12, (c.height - h) / 2 + Math.cos(s * 0.5) * 10, w, h);
+        }
         fakeRaf = requestAnimationFrame(draw);
       };
       fakeRaf = requestAnimationFrame(draw);
@@ -618,8 +751,8 @@
   function snapHabit(id) { closeSheet(); UI.stack = UI.stack.filter((v) => v.name !== 'capture' && v.name !== 'review'); push({ name: 'capture', habitId: id }); }
   function openHabitForm(id) {
     const h = id && habitById(id);
-    push(h ? { name: 'habitForm', id: h.id, title: h.name, days: [...h.days], time: h.time, reminder: h.reminder, flower: h.flower }
-      : { name: 'habitForm', id: null, title: '', days: [0, 1, 2, 3, 4, 5, 6], time: '20:00', reminder: false, flower: null });
+    push(h ? { name: 'habitForm', step: 1, id: h.id, title: h.name, days: [...h.days], repeat: h.repeat || (h.days.length === 7 ? 'daily' : 'weekly'), monthDays: [...(h.monthDays || [parseKey(today()).getDate()])], time: h.time, reminder: h.reminder, before: h.before || 0, flower: h.flower }
+      : { name: 'habitForm', step: 1, id: null, title: '', days: [0, 1, 2, 3, 4, 5, 6], monthDays: [parseKey(today()).getDate()], repeat: 'daily', time: '10:00', reminder: false, before: 0, flower: SEEDS[0].flower });
   }
   function requestPermission(then) {
     if (S.settings.permission === 'granted') { then(true); return; }
@@ -632,6 +765,7 @@
     const body = list.length === 1 ? `Time for ${h.name}. Snap it to keep its flowers healthy.` : `${list.length} habits are due: ${list.map((x) => x.name).join(', ')}.`;
     banner({ title: 'Snappp', body, go: () => (list.length === 1 ? (goTab('today'), snapHabit(h.id)) : (goTab('today'), openSheet({ type: 'pick-habit' }))) });
   }
+  const remindAt = (h) => { const [hh, mm] = h.time.split(':').map(Number); const t = hh * 60 + mm - (h.before || 0); const m = ((t % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
   const dueWithReminder = () => activeHabits().filter((h) => h.reminder && isScheduled(h, today()) && !habitState(h).recordedToday);
 
   const actions = {
@@ -652,7 +786,7 @@
       if (!save()) { S.entries.pop(); return; }
       UI.stack = [];
       UI.tab = 'garden';
-      UI.gardenView = 'garden';
+      UI.calHabit = h.id;
       UI.planted = entry.id;
       render();
       const sc = $('.scroll'); if (sc) sc.scrollTop = sc.scrollHeight;
@@ -674,15 +808,66 @@
       renderSheet();
       toast('Reflection saved');
     },
-    'garden-view': (el) => { UI.gardenView = el.dataset.v; render(); },
-    'cal-habit': (el) => { UI.calHabit = el.dataset.id; UI.calPage = 0; render(); },
-    'cal-page': (el) => { UI.calPage = Math.max(0, UI.calPage + Number(el.dataset.dir)); render(); },
+    'garden-view': (el) => { const sc = $('#cal-scroll'); UI.calScroll = sc ? sc.scrollHeight - sc.scrollTop : null; UI.gardenView = el.dataset.v; render(); },
+    'garden-habit': (el) => switchHabit(Number(el.dataset.dir)),
     'new-habit': () => openHabitForm(),
     'edit-habit': (el) => openHabitForm(el.dataset.id),
-    'hf-day': (el) => { const v = view(), d = Number(el.dataset.d); v.days = v.days.includes(d) ? v.days.filter((x) => x !== d) : [...v.days, d].sort(); if (v.err) v.err.days = null; render(); },
-    'hf-preset': (el) => { const v = view(); v.days = { all: [0, 1, 2, 3, 4, 5, 6], weekdays: [0, 1, 2, 3, 4], weekends: [5, 6] }[el.dataset.p]; if (v.err) v.err.days = null; render(); },
-    'hf-flower': (el) => { view().flower = el.dataset.id; render(); },
-    'hf-suggest': (el) => { const v = view(); v.title = el.dataset.name; if (v.err) v.err.name = null; render(); },
+    'hf-day': (el) => {
+      const v = view(), d = Number(el.dataset.d);
+      v.days = v.days.includes(d) ? v.days.filter((x) => x !== d) : [...v.days, d].sort();
+      if (v.repeat === 'daily' && v.days.length < 7) v.repeat = 'weekly';
+      else if (v.repeat === 'weekly' && v.days.length === 7) v.repeat = 'daily';
+      if (v.err) v.err.days = null;
+      render();
+    },
+    'hf-mday': (el) => {
+      const v = view(), n = Number(el.dataset.n);
+      v.monthDays = v.monthDays.includes(n) ? v.monthDays.filter((x) => x !== n) : [...v.monthDays, n].sort((a, b) => a - b);
+      if (v.err) v.err.days = null;
+      render();
+    },
+    'hf-repeat': (el) => {
+      const v = view(), r = el.dataset.r;
+      if (r === 'daily') v.days = [0, 1, 2, 3, 4, 5, 6];
+      else if (v.repeat === 'daily') v.days = [dow(today())];
+      v.repeat = r;
+      if (v.err) v.err.days = null;
+      render();
+    },
+    'hf-seed': (el) => { const v = view(); v.flower = SEEDS[(seedIndex(v.flower) + Number(el.dataset.dir) + SEEDS.length) % SEEDS.length].flower; render(); },
+    'hf-suggest': (el) => { const v = view(); v.title = capFirst(el.dataset.name); if (v.err) v.err.name = null; render(); const i = $('.hf-input'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } },
+    'hf-back': () => { const v = view(); if (v.step === 2) { v.step = 1; render(); } else back(); },
+    'hf-next': () => {
+      const v = view();
+      v.title = v.title.trim();
+      v.err = {};
+      if (!v.title) v.err.name = 'Give your habit a name';
+      else if (activeHabits().some((h) => h.id !== v.id && h.name.toLowerCase() === v.title.toLowerCase())) v.err.name = 'You already have a habit with this name';
+      if (!v.err.name) v.step = 2;
+      render();
+    },
+    'hf-create': () => {
+      const v = view();
+      v.err = {};
+      if (v.repeat === 'monthly' ? !v.monthDays.length : !v.days.length) { v.err.days = 'Pick at least one day'; render(); return; }
+      const fields = { name: capFirst(v.title), days: [...v.days].sort(), monthDays: [...v.monthDays], repeat: v.repeat, time: v.time, reminder: v.reminder, before: v.before, flower: v.flower };
+      let id = v.id;
+      if (v.id) {
+        const h = habitById(v.id);
+        if (h.time !== fields.time || h.before !== fields.before) delete S.settings.fired[h.id];
+        Object.assign(h, fields);
+      } else {
+        id = uid('h');
+        S.habits.push({ id, ...fields, created: today(), deletedOn: null });
+      }
+      if (!save()) return;
+      // Show the habit's (new) garden.
+      stopCamera();
+      Object.assign(UI, { tab: 'garden', stack: [], gardenView: 'garden', calHabit: id });
+      closeSheet();
+      render();
+      toast(v.id ? 'Habit updated' : `${fields.name} planted${v.reminder ? `. Reminder ${v.before ? `${(BEFORE.find(([m]) => m === v.before) || BEFORE[0])[1].toLowerCase()} ` : 'at '}${fmtTime(v.time)}` : ''}`);
+    },
     'hf-delete': () => openSheet({ type: 'delete', id: view().id }),
     'confirm-delete': (el) => {
       const h = habitById(el.dataset.id);
@@ -710,14 +895,29 @@
       if (!list.length) { toast('No reminders due today. They only fire on scheduled days that aren\'t done yet.'); return; }
       fireReminders(list);
     },
-    'demo-reset': () => { $('#demo').classList.remove('open'); openSheet({ type: 'reset' }); },
-    'confirm-reset': () => {
+    'onb-next': () => { UI.onb = (UI.onb || 0) + 1; UI.slide = 'next'; render(); },
+    'onb-done': () => {
+      S.onboarded = true;
+      save();
+      Object.assign(UI, { tab: 'today', stack: [], onb: 0, enter: true });
+      openHabitForm();
+    },
+    'demo-reset': () => {
       stopCamera();
       S = seedState();
       save();
-      Object.assign(UI, { tab: 'today', stack: [], sheet: null, gardenView: 'garden', calHabit: null, calPage: 0 });
+      Object.assign(UI, { tab: 'today', stack: [], sheet: null, gardenView: 'garden', calHabit: null, calPage: 0, onb: 0 });
+      $('#demo').classList.remove('open');
       rerenderAll();
-      toast('Demo data reset');
+      toast('Returning user: 3 habits with streaks');
+    },
+    'demo-clear': () => {
+      stopCamera();
+      S = emptyState(S.fakeCamera);
+      save();
+      Object.assign(UI, { tab: 'today', stack: [], sheet: null, gardenView: 'garden', calHabit: null, calPage: 0, onb: 0 });
+      $('#demo').classList.remove('open');
+      rerenderAll();
     },
     'demo-perm': () => { S.settings.permission = 'default'; S.habits.forEach((h) => { h.reminder = false; }); save(); rerenderAll(); toast('Notification permission reset'); },
     'demo-close': () => $('#demo').classList.remove('open'),
@@ -734,6 +934,7 @@
     if (e.target.dataset.input !== 'hf-name') return;
     const v = view();
     v.title = e.target.value;
+    if (v.err && v.err.name) { v.err.name = null; e.target.classList.remove('error'); const er = $('.hf-err'); if (er) er.remove(); }
     $('#hf-suggestions').innerHTML = suggestionHTML(suggestionsFor(v.title));
   });
   document.addEventListener('change', (e) => {
@@ -742,10 +943,14 @@
     if (!k) return;
     if (k === 'hf-reminder') {
       const v = view();
-      if (!el.checked) { v.reminder = false; return; }
+      if (!el.checked) { v.reminder = false; render(); return; }
       requestPermission((ok) => { v.reminder = ok; render(); if (!ok) toast('Notifications are blocked'); });
     } else if (k === 'hf-time') {
-      view().time = el.value || '20:00';
+      view().time = el.value || '10:00';
+      render();
+    } else if (k === 'hf-before') {
+      view().before = Number(el.value) || 0;
+      render();
     } else if (k === 'habit-reminder') {
       const h = habitById(el.dataset.id);
       if (!el.checked) { h.reminder = false; save(); render(); return; }
@@ -766,30 +971,6 @@
       S.fakeCamera = el.checked;
       save();
     }
-  });
-  document.addEventListener('submit', (e) => {
-    const form = e.target;
-    if (form.dataset.form !== 'habit') return;
-    e.preventDefault();
-    const v = view();
-    v.title = (form.elements.title.value || '').trim();
-    v.err = {};
-    if (!v.title) v.err.name = 'Give your habit a name';
-    else if (activeHabits().some((h) => h.id !== v.id && h.name.toLowerCase() === v.title.toLowerCase())) v.err.name = 'You already have a habit with this name';
-    if (!v.days.length) v.err.days = 'Pick at least one day';
-    if (!v.flower) v.flower = FLOWERS[S.habits.length % FLOWERS.length].id;
-    if (v.err.name || v.err.days) { render(); return; }
-    const fields = { name: v.title, days: [...v.days].sort(), time: v.time, reminder: v.reminder, flower: v.flower };
-    if (v.id) {
-      const h = habitById(v.id);
-      if (h.time !== fields.time) delete S.settings.fired[h.id];
-      Object.assign(h, fields);
-    } else {
-      S.habits.push({ id: uid('h'), ...fields, created: today(), deletedOn: null });
-    }
-    save();
-    goTab('today');
-    toast(v.id ? 'Habit updated' : `${v.title} created${v.reminder ? `. Reminder at ${fmtTime(v.time)}` : ''}`);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet && UI.sheet.type !== 'permission') closeSheet(); });
 
@@ -814,7 +995,11 @@
         <li>Every snap plants one flower. Several snaps of a habit in one day add to its streak once.</li>
         <li>Skipping a scheduled day moves that habit Healthy → Wilting → Withered. Skipping while Withered resets its streak and turns its flowers grey.</li>
         <li>One snap brings the habit back to Healthy. Days off never wilt.</li></ul></div></div>
-      <div class="group"><button class="btn btn-secondary btn-danger-text" data-action="demo-reset"><i class="ti ti-refresh"></i>Reset demo data</button></div>`;
+      <div class="group"><div class="group-label">Start as</div>
+        <button class="btn btn-secondary" data-action="demo-reset"><i class="ti ti-user-check"></i>Returning user</button>
+        <p class="xs muted">3 habits with streaks, one already done today.</p>
+        <button class="btn btn-secondary" data-action="demo-clear"><i class="ti ti-user-plus"></i>New user</button>
+        <p class="xs muted">Clears everything, then shows onboarding and the first habit.</p></div>`;
   }
   $('#demo-fab').addEventListener('click', () => $('#demo').classList.toggle('open'));
 
@@ -832,7 +1017,7 @@
     $('#clock').textContent = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '');
     if (S.settings.permission !== 'granted') return;
     const hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    const due = dueWithReminder().filter((h) => h.time === hhmm && S.settings.fired[h.id] !== today());
+    const due = dueWithReminder().filter((h) => remindAt(h) === hhmm && S.settings.fired[h.id] !== today());
     if (!due.length) return;
     due.forEach((h) => { S.settings.fired[h.id] = today(); });
     save();

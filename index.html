@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Snappp prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="tabler/tabler-icons.min.css">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -13,12 +15,14 @@
       <div class="device-screen" id="device">
         <div class="island" aria-hidden="true"></div>
         <div class="statusbar" aria-hidden="true">
-          <span id="clock">9:41</span>
-          <span class="status-icons"><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span>
+          <span class="sb-side"><span id="clock" class="sb-time">9:41</span></span>
+          <span class="sb-island"></span>
+          <span class="sb-side"><span class="sb-icons"></span></span>
         </div>
         <div id="app" class="app"></div>
         <div id="overlay"></div>
         <div id="banner" class="banner" hidden></div>
+        <div class="home-indicator" aria-hidden="true"></div>
         <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
       </div>
     </div>
