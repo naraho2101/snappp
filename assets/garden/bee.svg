@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 62 50" width="62" height="50">
+  <!-- Snappp bee: top view, facing up. Soft painted colours and no black outline, to sit with the hand-drawn flowers.
+       The wings flutter on their own (CSS inside the SVG runs even when it's shown as an <img>). -->
+  <style>
+    .wl { transform-origin: 28px 21px; animation: fl 90ms ease-in-out infinite alternate; }
+    .wr { transform-origin: 34px 21px; animation: fr 90ms ease-in-out infinite alternate; }
+    @keyframes fl { from { transform: rotate(-14deg); } to { transform: rotate(10deg); } }
+    @keyframes fr { from { transform: rotate(14deg); } to { transform: rotate(-10deg); } }
+    @media (prefers-reduced-motion: reduce) { .wl, .wr { animation: none; } }
+  </style>
+  <defs>
+    <!-- A slight wobble on every edge so it reads as painted, not vector. -->
+    <filter id="brush" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="4"/>
+      <feDisplacementMap in="SourceGraphic" scale="1.4"/>
+    </filter>
+    <clipPath id="body"><ellipse cx="31" cy="31" rx="9" ry="12.5"/></clipPath>
+  </defs>
+  <g filter="url(#brush)">
+    <!-- wings: the big pair sits behind (toward the tail), the small pair in front near the head, drawn on top -->
+    <g class="wl">
+      <ellipse cx="18" cy="26" rx="12" ry="7.5" transform="rotate(22 18 26)" fill="#f6f9fc" fill-opacity="0.85" stroke="#c4d3df" stroke-width="1.2"/>
+      <ellipse cx="21" cy="17" rx="8" ry="5" transform="rotate(-24 21 17)" fill="#f6f9fc" fill-opacity="0.8" stroke="#c4d3df" stroke-width="1.1"/>
+    </g>
+    <g class="wr">
+      <ellipse cx="44" cy="26" rx="12" ry="7.5" transform="rotate(-22 44 26)" fill="#f6f9fc" fill-opacity="0.85" stroke="#c4d3df" stroke-width="1.2"/>
+      <ellipse cx="41" cy="17" rx="8" ry="5" transform="rotate(24 41 17)" fill="#f6f9fc" fill-opacity="0.8" stroke="#c4d3df" stroke-width="1.1"/>
+    </g>
+    <!-- body with soft brown stripes -->
+    <ellipse cx="31" cy="31" rx="9" ry="12.5" fill="#f2c14e"/>
+    <g clip-path="url(#body)" fill="#7a5230">
+      <path d="M20 26.5 C25 25 37 25 42 26.5 L42 30 C37 28.5 25 28.5 20 30Z"/>
+      <path d="M20 33 C25 31.5 37 31.5 42 33 L42 36.5 C37 35 25 35 20 36.5Z"/>
+      <path d="M20 39.5 C25 38 37 38 42 39.5 L42 44 L20 44Z"/>
+    </g>
+    <ellipse cx="28" cy="27" rx="2.2" ry="4" fill="#fbe08f" opacity="0.7"/>
+    <path d="M29.6 43 L31 47 L32.4 43Z" fill="#7a5230"/>
+    <!-- head and antennae -->
+    <circle cx="31" cy="16.5" r="5.6" fill="#6b4a2f"/>
+    <path d="M29 12 C27.5 8.5 25.5 6.5 23.5 6 M33 12 C34.5 8.5 36.5 6.5 38.5 6" fill="none" stroke="#6b4a2f" stroke-width="1.3" stroke-linecap="round"/>
+    <circle cx="23.3" cy="6" r="1.3" fill="#6b4a2f"/><circle cx="38.7" cy="6" r="1.3" fill="#6b4a2f"/>
+  </g>
+</svg>

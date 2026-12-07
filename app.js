@@ -28,7 +28,19 @@
   const uid = (p) => `${p}-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
 
   // ─── Content ───
+  // The five hand-drawn flowers a habit can grow (assets/garden/flower-N.png, from the Figma file).
   const FLOWERS = [
+    { id: 'poppy', name: 'Poppy', img: 'assets/garden/flower-1.png' },
+    { id: 'lupine', name: 'Lupine', img: 'assets/garden/flower-2.png' },
+    { id: 'marigold', name: 'Marigold', img: 'assets/garden/flower-3.png' },
+    { id: 'lily', name: 'Lily', img: 'assets/garden/flower-4.png' },
+    { id: 'calla', name: 'Calla lily', img: 'assets/garden/flower-5.png' },
+  ];
+  const flowerById = (id) => FLOWERS.find((f) => f.id === id) || FLOWERS[0];
+  // Flower ids from before the hand-drawn set, mapped to the closest new one.
+  const OLD_FLOWER = { daisy: 'marigold', cornflower: 'marigold', tulip: 'calla', lavender: 'lupine', sunflower: 'lily' };
+  // Simple vector flowers, still used for small icons (notification banner, empty states).
+  const SVG_FLOWERS = [
     { id: 'poppy', name: 'Poppy', shape: 'round', petals: 5, petal: '#e8553d', center: '#3a2a1f' },
     { id: 'daisy', name: 'Daisy', shape: 'thin', petals: 12, petal: '#ffffff', stroke: '#d6d6d6', center: '#f2b705' },
     { id: 'tulip', name: 'Tulip', shape: 'tulip', petal: '#d9417f' },
@@ -36,7 +48,9 @@
     { id: 'cornflower', name: 'Cornflower', shape: 'round', petals: 8, petal: '#4f7be8', center: '#2b3d8f' },
     { id: 'lavender', name: 'Lavender', shape: 'spike', petal: '#9b7fd4' },
   ];
-  const flowerName = (id) => (FLOWERS.find((f) => f.id === id) || FLOWERS[0]).name;
+  const flowerName = (id) => flowerById(id).name;
+  // stage: 'wilting' or 'withered' uses the drooping, faded versions of the drawing (made from the originals).
+  const flowerImg = (id, cls = '', stage = '') => `<img class="${cls}" src="${stage ? flowerById(id).img.replace('.png', `-${stage}.png`) : flowerById(id).img}" alt="">`;
   // Suggestions under the habit name: small, specific versions of what the user is typing.
   const DEFAULT_SUGGEST = ['put on my running shoes', 'meditate for 5 mins', 'eat one bite of spinach', 'read for 5 minutes'];
   const SUGGEST = [
@@ -86,6 +100,16 @@
     '',
   ];
 
+  // Longer notes for the reading habit, so the full-screen entry has something to read.
+  const BLINK_NOTE = 'Before reading Blink, I thought good decisions always came from slowing down and thinking things through. Malcolm Gladwell made me question that. His idea of "thin-slicing," where we judge a situation from just a small piece of it, showed me that quick judgments can sometimes beat careful analysis. The story that stuck with me most was about the art experts who knew right away that a Greek statue the Getty Museum had bought was fake, even though months of scientific testing said it was real. They couldn\'t explain why at first. They just felt something was off. At the same time, the book doesn\'t treat instinct as perfect. The chapter on orchestras that started holding auditions behind a screen, and then hired far more women, showed how our snap judgments can be shaped by bias we don\'t even notice. That part made me think about the times I\'ve judged someone within seconds of meeting them. I came away believing that gut feelings are worth listening to, but only when they come from real experience, and that it\'s worth asking where a first impression is coming from before trusting it.';
+  const READ_NOTES = [
+    BLINK_NOTE,
+    'Read on the bus again. The chapter about habits forming in loops (cue, routine, reward) made me notice my own phone loop: bored, scroll, tiny hit. I tried swapping the scroll for ten pages and it actually worked twice today.',
+    'Slow start. I reread the same page three times before it clicked. Ended up enjoying the last few pages more than anything this week.',
+    'Finished the chapter in bed. Short one, but I wrote down a line I want to remember: you do not rise to the level of your goals, you fall to the level of your systems.',
+    'Read in the park at lunch. Lost track of time and went past ten pages. The main character finally made a decision I agreed with.',
+    'Tired, but I kept the promise. Five pages felt like a lot tonight. Counting it anyway.',
+  ];
   // Mix two #rrggbb colours: t = 0 keeps a, t = 1 gives b.
   function mix(a, b, t) {
     const n = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -99,8 +123,9 @@
     withered: { tilt: 98, bend: 11, drop: 7, toward: '#3a2214', t: 0.86, stem: '#5c4628', leaf: '#6b5432', fallen: 4 },
     dead: { tilt: 125, bend: 11, drop: 8, toward: '#b4b4b4', t: 1, stem: '#a8a8a8', leaf: '#bdbdbd', fallen: 3 },
   };
+  const SVG_FOR = { lupine: 'lavender', marigold: 'daisy', lily: 'sunflower', calla: 'tulip' };
   function flowerSVG(id, stage = 'healthy') {
-    const f = FLOWERS.find((x) => x.id === id) || FLOWERS[0];
+    const f = SVG_FLOWERS.find((x) => x.id === (SVG_FOR[id] || id)) || SVG_FLOWERS[0];
     const look = STAGE_LOOK[stage] || STAGE_LOOK.healthy;
     const tone = (c) => (look.toward ? mix(c, look.toward, look.t) : c);
     const petal = tone(f.petal), center = f.center && tone(f.center);
@@ -134,10 +159,10 @@
   }
   // A just-planted habit with no snaps yet.
   const sproutSVG = () => '<svg class="flower" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 62 V44" stroke="#4f8a3a" stroke-width="3" stroke-linecap="round"/><path d="M32 48 C26 47 22 42 21 37 C27 38 31 42 32 48Z" fill="#5f9e45"/><path d="M32 46 C38 45 42 40 43 35 C37 36 33 40 32 46Z" fill="#6fb04f"/></svg>';
-  // Sample photos (free food photos from Unsplash, plus the one from the Figma file) for snaps without a real photo.
-  const FOOD_PHOTOS = Array.from({ length: 11 }, (_, i) => `assets/food/food-${i}.jpg`);
-  const foodPhoto = (seed) => FOOD_PHOTOS[Math.floor(hash(String(seed)) * FOOD_PHOTOS.length)];
-  const photoSrc = (e) => e.photo || foodPhoto(e.seed || e.id);
+  // Sample photos for snaps without a real photo: crops of the reading photo from the Figma file.
+  const SAMPLE_PHOTOS = Array.from({ length: 6 }, (_, i) => `assets/books/book-${i}.jpg`);
+  const samplePhoto = (seed) => SAMPLE_PHOTOS[Math.floor(hash(String(seed)) * SAMPLE_PHOTOS.length)];
+  const photoSrc = (e) => e.photo || samplePhoto(e.seed || e.id);
 
   // ─── State ───
   function seedState() {
@@ -146,29 +171,37 @@
     const mk = (id, name, days, repeat, time, flower, ago) => ({ id, name, days, repeat, time, reminder: false, before: 0, flower, created: addDays(t, -ago), deletedOn: null });
     const habits = [
       mk('h-read', 'Read 10 pages', [0, 1, 2, 3, 4, 5, 6], 'daily', '21:30', 'poppy', 62),
-      mk('h-swim', 'Swim 30 minutes', [0, 2, 4], 'weekly', '07:00', 'lavender', 45),
-      mk('h-stretch', 'Stretch 10 minutes', [0, 1, 2, 3, 4], 'weekly', '08:00', 'sunflower', 24),
+      mk('h-swim', 'Swim 30 minutes', [0, 2, 4], 'weekly', '07:00', 'lupine', 45),
+      // Stretch is the streak demo: 19 days in a row, due today, so today's snap makes it 20 (butterflies).
+      mk('h-stretch', 'Stretch 10 minutes', [0, 1, 2, 3, 4, 5, 6], 'daily', '08:00', 'lily', 19),
     ];
     // Skipped scheduled days, counted back from the most recent one (0 = last scheduled day before today).
-    // Read: three skips in a row a month ago reset its streak (those flowers are grey), then a clean run.
-    // Swim: one skip that recovered. Stretch: no skips.
+    // Read: three skips in a row a month ago reset its streak (that garden died), then a clean run grew a new one.
+    // Swim: one skip that recovered. Stretch: no skips, not done yet today.
     const skips = { 'h-read': [21, 22, 23], 'h-swim': [5], 'h-stretch': [] };
     const entries = [];
-    const add = (h, d) => entries.push({ id: `seed-${h.id}-${d}`, date: d, habitId: h.id, flower: h.flower, photo: null, seed: h.id + d, reflection: pick(REFLECTIONS, h.id + d), ts: 0 });
+    const add = (h, d) => entries.push({ id: `seed-${h.id}-${d}`, date: d, habitId: h.id, flower: h.flower, photo: null, seed: h.id + d,
+      reflection: h.id === 'h-read' ? pick(READ_NOTES, d) : pick(REFLECTIONS, h.id + d), ts: 0 });
     habits.forEach((h) => {
       const sched = [];
       for (let d = h.created; d < t; d = addDays(d, 1)) if (h.days.includes(dow(d))) sched.push(d);
       sched.forEach((d, j) => { if (!skips[h.id].includes(sched.length - 1 - j)) add(h, d); });
     });
-    add(habits[0], t); // Reading is already done today.
+    add(habits[0], t); // Reading is already done today, with the long note from the Figma design.
+    entries[entries.length - 1].reflection = BLINK_NOTE;
     return { v: 3, dayOffset: 0, onboarded: true, habits, entries, settings: { permission: 'default', fired: {} }, fakeCamera: false };
   }
   // New user: no habits, no photos, real date, and onboarding first.
   const emptyState = (fakeCamera = false) => ({ v: 3, dayOffset: 0, onboarded: false, habits: [], entries: [], settings: { permission: 'default', fired: {} }, fakeCamera });
+  // Saved data from before the hand-drawn flowers: swap old flower ids for new ones.
+  function migrateFlowers(s) {
+    const fix = (o) => { if (OLD_FLOWER[o.flower]) o.flower = OLD_FLOWER[o.flower]; };
+    s.habits.forEach(fix); s.entries.forEach(fix);
+  }
   function load() {
     try {
       const raw = localStorage.getItem(STORE_KEY);
-      if (raw) { const s = JSON.parse(raw); if (s && s.v === 3) return s; }
+      if (raw) { const s = JSON.parse(raw); if (s && s.v === 3) { migrateFlowers(s); return s; } }
     } catch (_) { /* storage unavailable: run in memory */ }
     return seedState();
   }
@@ -182,7 +215,7 @@
 
   // ─── Habit rules (per habit, scheduled days only) ───
   // Record: +1 streak (once per day), all flowers back to Healthy.
-  // Skip a scheduled day: Healthy → Wilting → Withered → streak resets and flowers turn grey.
+  // Skip a scheduled day: Healthy → Wilting → Withered → streak resets and the garden dies (two grey flowers are left).
   const activeHabits = () => S.habits.filter((h) => !h.deletedOn);
   const habitById = (id) => S.habits.find((h) => h.id === id);
   const weekStart = (k) => addDays(k, -dow(k));
@@ -220,7 +253,7 @@
     }
     return { ...base, stage, streak, resetAt, first, skippedOn };
   }
-  // The look of one flower: grey if planted before the habit's last reset, else the habit's stage.
+  // The look of one flower: 'dried' (dead) if planted before the habit's last reset, else the habit's stage.
   function flowerStage(e, st) {
     if (st.resetAt && e.date < st.resetAt) return 'dried';
     return st.stage === 'wilting' || st.stage === 'withered' ? st.stage : 'healthy';
@@ -248,7 +281,7 @@
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => { el.hidden = true; }, 6000);
   }
-  const habitIcon = (h) => `<span class="habit-icon" aria-hidden="true">${flowerSVG(h.flower)}</span>`;
+  const habitIcon = (h) => `<span class="habit-icon" aria-hidden="true">${flowerImg(h.flower)}</span>`;
   const navHead = (title, right = '') =>
     `<div class="nav-head"><button class="btn-icon outline" data-action="back" aria-label="Back"><i class="ti ti-chevron-left"></i></button><div class="title">${esc(title)}</div><div class="right">${right}</div></div>`;
   function scheduleText(h) {
@@ -268,14 +301,8 @@
   const STAGE_CHIP = { new: 'Not started', healthy: 'Healthy', wilting: 'Wilting', withered: 'Withered', reset: 'Streak reset' };
   // Today card health bar: label and filled segments (of 3) per look.
   const HEALTH = { new: ['NOT STARTED', 0], healthy: ['HEALTHY', 3], wilting: ['WILTING', 2], withered: ['WITHERED', 1], dead: ['STREAK RESET', 0] };
-  // Crops of the bouquet illustration (from the Figma design), matched to the habit's flower type:
-  // round flowers → the orange bloom, spikes → the lavender, sunflower → the yellow star.
-  const ART_CROP = {
-    bloom: 'width:287.09%;height:425.17%;left:-116.1%;top:-97.67%',
-    spike: 'width:287.09%;height:425.17%;left:-43.54%;top:-86.34%',
-    star: 'width:347.7%;height:514.93%;left:-222.13%;top:-101.28%',
-  };
-  const ART_FOR = { poppy: 'bloom', daisy: 'bloom', cornflower: 'bloom', tulip: 'spike', lavender: 'spike', sunflower: 'star' };
+  // Bouquet crop per flower, used by calendar day cells.
+  const ART_FOR = { poppy: 'bloom', marigold: 'bloom', calla: 'bloom', lupine: 'spike', lily: 'star' };
   const stageChip = (st) => `<span class="chip ${st.stage}"><span class="dot"></span>${STAGE_CHIP[st.stage]}</span>`;
   function stageMsg(h, st) {
     const skipped = st.skippedOn ? fmtDay(st.skippedOn, { weekday: 'long' }) : '';
@@ -284,7 +311,7 @@
       case 'new': return st.dueToday ? 'Snap it today to plant your first flower.' : `Starts on your next scheduled day (${scheduleText(h)}).`;
       case 'wilting': return `Skipped ${skipped}, so its flowers are wilting. Snap it once to bring them back.`;
       case 'withered': return 'Withered. Skip the next scheduled day and this streak resets.';
-      case 'reset': return 'Streak reset. Older flowers stay grey. Snap it to start fresh.';
+      case 'reset': return 'Streak reset and the garden died. Snap it to grow a new one. Your photos stay in the Gallery.';
       default: return st.dueToday ? 'Due today.' : 'Rest day. Nothing wilts today.';
     }
   }
@@ -302,12 +329,11 @@
       const look = { new: 'new', healthy: 'healthy', wilting: 'wilting', withered: 'withered', reset: 'dead' }[st.stage];
       const [label, filled] = HEALTH[look];
       const bars = [0, 1, 2].map((i) => `<span class="${i < filled ? 'on' : ''}"></span>`).join('');
-      const art = ART_CROP[ART_FOR[h.flower] || 'bloom'];
       const done = st.recordedToday;
       return `<div class="hcard is-${look}${done ? ' is-done' : ''}">
         <div class="hcard-art" aria-hidden="true">
           <span class="hcard-streak"><img src="assets/lightning.svg" width="12" height="12" alt="">${st.streak}</span>
-          ${look === 'new' ? `<span class="hcard-sprout">${sproutSVG()}</span>` : `<span class="hcard-bouquet"><img src="assets/garden-art.png" alt="" style="${art}"></span>`}
+          ${look === 'new' ? `<span class="hcard-sprout">${sproutSVG()}</span>` : `<span class="hcard-bouquet">${flowerImg(h.flower)}</span>`}
         </div>
         <div class="hcard-body">
           <div class="hcard-top">
@@ -350,7 +376,7 @@
     const hs = activeHabits();
     // Selected chip uses the filled icon, the other the regular one.
     const chip = (id, icon, label) => { const on = UI.gardenView === id; return `<button class="view-chip" data-action="garden-view" data-v="${id}" aria-pressed="${on}">${maskIcon(on ? icon + '-fill' : icon)}${label}</button>`; };
-    const chips = `<div class="view-chips" role="group" aria-label="Show calendar as">${chip('garden', 'flower-tulip', 'Garden')}${chip('photo', 'images-square', 'Photo')}</div>`;
+    const chips = `<div class="view-chips" role="group" aria-label="Show garden or gallery">${chip('garden', 'flower-tulip', 'Garden')}${chip('photo', 'images-square', 'Gallery')}</div>`;
     if (!hs.length) {
       return `<div class="garden2">${chips}<div class="empty"><div class="flowers">${flowerSVG('daisy')}</div><p class="small muted">Your garden is empty. Create a habit and snap it to plant the first flower.</p>
         <button class="btn btn-primary btn-block" data-action="new-habit">New habit</button></div></div>`;
@@ -369,15 +395,84 @@
         <div class="gh-head">
           <div class="gh-title">${caret(-1, 'caret-left', 'Previous habit')}<h1>${esc(h.name)}</h1>${caret(1, 'caret-right', 'Next habit')}</div>
           <p class="gh-when"><img src="assets/clock.svg" width="16" height="16" alt="">${esc(scheduleText(h))} at ${esc(shortTime(h.time))}</p>
-          <div class="gh-health is-${look}"><span class="hcard-health"><span class="hcard-label">${label}</span><span class="hcard-bars">${bars}</span></span>
-            <span class="gh-streak" aria-label="Streak ${st.streak}"><img src="assets/lightning.svg" width="12" height="12" alt="">${st.streak}</span></div>
+          <div class="gh-health is-${look}"><span class="hcard-health"><span class="hcard-label">${label}</span><span class="hcard-bars">${bars}</span></span></div>
         </div>
-        <div class="cal-wrap">
+        ${UI.gardenView === 'photo' ? `<div class="cal-wrap">
           <img class="cal-fade" src="assets/calendar-fade.png" alt="" aria-hidden="true">
           <div class="cal-scroll" id="cal-scroll">${monthCards(h, st)}</div>
-        </div>
+        </div>` : landPlot(h, st)}
       </div>
     </div>`;
+  }
+
+  // Which drawing each flower stage uses on the land; the grey flowers left after a reset use the withered one.
+  const LAND_ART = { healthy: '', wilting: 'wilting', withered: 'withered', dried: 'withered' };
+  // Planting spots on the land's grassy top (% of the land image, stem base), most spread-out first.
+  const LAND_SPOTS = [[56.2,43.8],[9.8,16.5],[21.8,80.2],[93.8,53.7],[45.0,5.0],[57.8,82.6],[80.2,19.0],[32.2,29.8],[37.5,60.3],[80.2,74.4],[59.2,21.5],[76.5,41.3],[64.5,62.8],[26.2,7.4],[39.8,81.0],[91.5,34.7],[78.8,57.9],[50.2,68.6],[47.2,30.6],[58.5,6.6],[19.5,26.4],[37.5,16.5],[70.5,28.1],[26.2,66.9],[48.8,54.5],[69.8,12.4],[68.2,76.0],[66.8,49.6],[48.8,16.5],[87.8,65.3],[60.8,33.1],[81.0,30.6],[86.2,45.5],[27.0,19.0],[35.2,71.1],[73.5,66.9],[59.2,71.9],[58.5,54.5],[18.8,14.0],[35.2,5.8],[48.8,78.5],[30.8,82.6],[67.5,39.7],[47.2,40.5],[39.8,25.6],[94.5,43.8],[56.2,62.8],[75.0,50.4],[86.2,55.4],[45.0,62.0],[42.8,72.7],[66.8,20.7],[71.2,58.7],[54.8,28.1],[62.3,14.0],[27.8,75.2],[51.7,9.1],[54.0,36.4],[83.2,38.0],[31.5,12.4],[80.2,65.3],[73.5,19.8],[40.5,33.1],[33.0,22.3],[12.8,23.1],[26.2,26.4],[75.0,33.9],[50.2,47.1],[41.2,10.7],[55.5,14.9],[84.8,24.8],[45.8,23.1],[31.5,62.8],[21.8,72.7],[74.2,78.5],[81.8,50.4],[66.0,69.4],[63.7,81.0],[51.7,22.3],[76.5,25.6],[63.7,26.4],[61.5,40.5],[65.2,56.2],[54.0,75.2],[65.2,8.3],[66.8,33.1],[71.2,44.6],[60.8,47.9],[90.8,59.5],[40.5,66.1],[34.5,77.7],[21.0,19.8],[87.0,30.6],[51.0,60.3],[24.8,13.2],[42.8,18.2],[88.5,39.7],[90.8,48.8],[81.0,44.6],[55.5,49.6],[84.0,61.2],[72.8,72.7],[45.0,82.6],[46.5,10.7],[52.5,82.6],[21.0,9.1],[15.0,18.2],[45.0,35.5],[42.8,57.0],[64.5,44.6],[70.5,52.9],[60.8,59.5],[75.8,62.0],[60.0,66.1],[55.5,68.6],[83.2,69.4],[30.0,70.2],[77.2,70.2],[63.0,75.2],[13.5,13.2]];
+  // ─── Garden time of day: two looks only, morning (light) from 5am and night (dark) from 7pm ───
+  // Follows the real clock unless the demo panel pins it to morning or night.
+  const TIMES = {
+    morning: { label: 'Morning', icon: 'sunrise' },
+    day: { label: 'Daytime', icon: 'sun' },
+    evening: { label: 'Evening', icon: 'sunset' },
+    night: { label: 'Night', icon: 'moon-stars' },
+  };
+  function timePhase() {
+    if (S.timeMode === 'morning' || S.timeMode === 'night') return S.timeMode;
+    const hr = new Date().getHours();
+    return hr >= 5 && hr < 19 ? 'morning' : 'night';
+  }
+  // Night extras, drawn once into the screen's sky layer: stars across the top, fireflies drifting over the garden.
+  (() => {
+    const r = (k) => hash(k);
+    $('.sky-stars').style.boxShadow = Array.from({ length: 22 }, (_, i) => `${Math.round(r('sx' + i) * 393)}px ${Math.round(14 + r('sy' + i) * 200)}px 0 ${r('ss' + i) > 0.7 ? 1 : 0.5}px rgba(255,255,255,${(0.5 + r('so' + i) * 0.5).toFixed(2)})`).join(',');
+    $('#fireflies').innerHTML = Array.from({ length: 14 }, (_, i) => `<span class="firefly" style="left:${(6 + r('fx' + i) * 88).toFixed(1)}%;top:${(36 + r('fy' + i) * 46).toFixed(1)}%;--d:${(4 + r('fd' + i) * 5).toFixed(1)}s;--delay:-${(r('ft' + i) * 8).toFixed(1)}s;--dx:${Math.round((r('fa' + i) - 0.5) * 60)}px;--dy:${Math.round((r('fb' + i) - 0.5) * 50)}px"></span>`).join('');
+  })();
+  const soundBtn = () => `<button class="sound-btn" data-action="garden-sound" aria-pressed="${!!UI.sound}" aria-label="Garden sounds"><i class="ti ti-${UI.sound ? 'volume' : 'volume-off'}" aria-hidden="true"></i></button>`;
+  // Time of day on the whole screen. Set in place, so the sky cross-fades instead of jumping.
+  function applyTime() {
+    const ph = timePhase();
+    $('#device').dataset.time = ph;
+    if (ph === 'night') { const bee = $('.garden-bee'); if (bee) bee.remove(); } // bees go home at night
+  }
+
+  // Garden view: the habit is a piece of land with one flower for every time it was done.
+  // When a streak resets the garden dies: its flowers disappear and only the last two stay, grey.
+  // The next snap starts a new garden (the grey ones go). Photos are never removed (see Gallery).
+  const GREY_LEFT = 2;
+  function landPlot(h, st) {
+    const list = S.entries.filter((e) => e.habitId === h.id && e.date <= today()).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts));
+    const alive = st.resetAt ? list.filter((e) => e.date >= st.resetAt) : list;
+    const dead = alive.length ? [] : list.slice(-GREY_LEFT);
+    const shown = (alive.length ? alive : dead).slice(-LAND_SPOTS.length);
+    // Flowers get smaller as the garden fills up: 54px with up to 6 flowers, down to 32px when it's full.
+    const size = Math.round(Math.max(32, Math.min(54, 54 - (shown.length - 6) * 0.48)));
+    const flowers = shown.map((e, i) => {
+      const [x, y] = LAND_SPOTS[i];
+      const fs = flowerStage(e, st);
+      const tilt = Math.round((hash(e.id) - 0.5) * 14);
+      const label = fmtDay(e.date, { weekday: 'long', month: 'long', day: 'numeric' }) + (fs === 'dried' ? ', died when the streak reset' : '');
+      return `<button class="land-flower is-${fs}" style="left:${x}%;top:${y}%;z-index:${Math.round(y * 10)};--h:${size}px;--tilt:${tilt}deg" data-action="day" data-date="${e.date}" data-habit="${h.id}" aria-label="${esc(label)}">${flowerImg(e.flower, '', LAND_ART[fs])}</button>`;
+    }).join('');
+    // Entries count every snap ever made for this habit, including ones whose flowers died.
+    const entries = list.length;
+    const caption = alive.length ? `${alive.length} flower${alive.length === 1 ? '' : 's'} growing`
+      : dead.length ? 'This garden died. Snap it to grow a new one'
+      : st.dueToday ? 'Snap it today to plant your first flower' : 'Snap it to plant your first flower';
+    return `<div class="land-wrap" data-streak="${st.streak}">
+        ${soundBtn()}
+        <div class="land" role="group" aria-label="${esc(h.name)} garden, ${esc(caption)}">
+        <img class="land-ground" src="assets/garden/land.png" alt="">${flowers}</div>
+        ${alive.length ? '' : `<p class="land-caption">${esc(caption)}</p>`}
+        <div class="land-stats">
+          <span><img src="assets/lightning-fill.svg" width="16" height="16" alt="">${st.streak} streak${st.streak === 1 ? '' : 's'}</span>
+          <span class="land-stats-rule" aria-hidden="true"></span>
+          <span><img src="assets/notepad.svg" width="16" height="16" alt="">${entries} entr${entries === 1 ? 'y' : 'ies'}</span>
+        </div>
+        <div class="land-actions">
+          <button class="land-btn ${st.recordedToday ? 'snapped' : 'primary'}" data-action="snap-habit" data-id="${h.id}"><img src="assets/camera-fill.svg" width="24" height="24" alt="">${st.recordedToday ? 'Snap again' : 'Snap'}</button>
+          <button class="land-btn icon" data-action="edit-habit" data-id="${h.id}" aria-label="Edit habit" title="Edit habit"><img src="assets/pencil-simple-line.svg" width="24" height="24" alt=""></button>
+        </div></div>`;
   }
 
   function monthCards(h, st) {
@@ -406,9 +501,9 @@
           const e = rec.has(d) && d <= t ? entriesOn(d, h.id)[0] : null;
           const dateLabel = fmtDay(d, { weekday: 'long', month: 'long', day: 'numeric' });
           if (e) {
-            const dried = flowerStage(e, st) === 'dried';
+            // The Gallery keeps every photo as it was, even from before a streak reset.
             const img = photo ? `<img class="cal-photo" src="${photoSrc(e)}" alt="">` : `<img class="cal-art" src="assets/garden-art.png" alt="" style="${art}">`;
-            cells += `<button class="cal-day has-entry${photo ? ' has-photo' : ''}${dried ? ' dried' : ''}" data-action="day" data-date="${d}" data-habit="${h.id}" aria-label="${esc(`${dateLabel}, done${dried ? ', grey after a streak reset' : ''}`)}">${img}</button>`;
+            cells += `<button class="cal-day has-entry${photo ? ' has-photo' : ''}" data-action="day" data-date="${d}" data-habit="${h.id}" aria-label="${esc(`${dateLabel}, done`)}">${img}</button>`;
           } else {
             cells += `<button class="cal-day${d === t ? ' today' : ''}" data-action="day" data-date="${d}" data-habit="${h.id}" aria-label="${esc(dateLabel)}"${d > t ? ' disabled' : ''}>${n}</button>`;
           }
@@ -422,28 +517,109 @@
     // A bee flies along a dashed trail between each month and the next.
     const bee = `<div class="cal-link" aria-hidden="true"><div class="bee-group"><div class="bee-inner">
         <div class="bee-trail"><div class="bee-trail-box"><img src="assets/bee-trail.svg" alt=""></div></div>
-        <div class="bee"><img src="assets/bee.png" alt=""></div></div></div></div>`;
+        <div class="bee"><img src="assets/garden/bee.svg" alt=""></div></div></div></div>`;
     return cards.join(bee);
   }
 
+  // ─── Profile: who you are, your stats, accountability partners and account ───
+  // Longest streak a habit ever had (same rules as habitState: only a reset ends a run).
+  function bestStreak(h) {
+    const rec = habitDates(h), t = today();
+    const end = h.deletedOn && h.deletedOn < t ? h.deletedOn : t;
+    const first = [...rec].filter((d) => d <= end).sort()[0];
+    if (!first) return 0;
+    let stage = 'healthy', streak = 0, best = 0;
+    for (let d = first; d <= end; d = addDays(d, 1)) {
+      if (rec.has(d)) { streak++; stage = 'healthy'; best = Math.max(best, streak); continue; }
+      if (d === end || !isScheduled(h, d) || stage === 'reset') continue;
+      stage = stage === 'healthy' ? 'wilting' : stage === 'wilting' ? 'withered' : 'reset';
+      if (stage === 'reset') streak = 0;
+    }
+    return best;
+  }
+  // Activity graph (like GitHub's): one square per day for the last six months, a block of week columns per month,
+  // rows Sunday to Saturday. Darker orange = more snaps that day.
+  function activityGraph(mine) {
+    const t = today(), td = parseKey(t);
+    const count = {};
+    mine.forEach((e) => { count[e.date] = (count[e.date] || 0) + 1; });
+    const level = (n) => (n >= 3 ? 3 : n);
+    const months = [];
+    for (let i = 5; i >= 0; i--) months.push(new Date(td.getFullYear(), td.getMonth() - i, 1));
+    const sunRow = (k) => (dow(k) + 1) % 7; // 0 = Sunday
+    const blocks = months.map((m) => {
+      const first = keyOf(m), last = keyOf(new Date(m.getFullYear(), m.getMonth() + 1, 0));
+      const cols = [];
+      let col = Array(7).fill(null);
+      for (let d = first; d <= last; d = addDays(d, 1)) {
+        const r = sunRow(d);
+        if (r === 0 && col.some(Boolean)) { cols.push(col); col = Array(7).fill(null); }
+        col[r] = d;
+      }
+      cols.push(col);
+      const html = cols.map((c) => `<div class="ag-col">${c.map((d) => {
+        if (!d) return '<span class="ag-cell ag-blank"></span>';
+        if (d > t) return '<span class="ag-cell future"></span>';
+        const n = count[d] || 0;
+        const label = `${fmtDay(d, { month: 'short', day: 'numeric' })}: ${n ? `${n} snap${n === 1 ? '' : 's'}` : 'no snaps'}`;
+        return `<span class="ag-cell l${level(n)}${d === t ? ' today' : ''}" title="${label}" aria-label="${label}"></span>`;
+      }).join('')}</div>`).join('');
+      return `<div class="ag-month"><span class="ag-mlabel">${m.toLocaleDateString('en-US', { month: 'short' })}</span><div class="ag-cols">${html}</div></div>`;
+    }).join('');
+    const since = keyOf(months[0]);
+    const total = mine.filter((e) => e.date >= since).length;
+    return `<section class="ag" aria-label="Activity">
+        <div class="ag-head"><h2 class="pf-head">Activity</h2><span class="ag-total">${total} snaps in 6 months</span></div>
+        <div class="ag-body"><div class="ag-days" aria-hidden="true"><span></span>${'SMTWTFS'.split('').map((c) => `<span>${c}</span>`).join('')}</div>
+          <div class="ag-scroll" id="ag-scroll">${blocks}</div></div>
+        <div class="ag-legend" aria-hidden="true">Less<span class="ag-cell l0"></span><span class="ag-cell l1"></span><span class="ag-cell l2"></span><span class="ag-cell l3"></span>More</div>
+      </section>`;
+  }
+  const PROFILE_DEFAULT = { name: 'Jamie Rivera', email: '' };
+  const profile = () => Object.assign({}, PROFILE_DEFAULT, S.profile || {});
   function screenSettings() {
-    const s = S.settings;
+    const p = profile();
     const hs = activeHabits();
-    const deleted = S.habits.length - hs.length;
-    const permText = { default: 'Not asked yet. You\'ll be asked when you turn on a reminder.', granted: 'Allowed', denied: 'Blocked. Turn notifications on in your phone\'s Settings to get reminders.' }[s.permission];
-    const rows = hs.map((h) => `<div class="list-row">${habitIcon(h)}<div class="grow"><div class="h3">${esc(h.name)}</div><div class="xs muted">${esc(scheduleText(h))}</div></div>
-        <input class="time-input" type="time" data-change="habit-time" data-id="${h.id}" value="${esc(h.time)}" ${h.reminder ? '' : 'disabled'} aria-label="Reminder time for ${esc(h.name)}">
-        <label class="switch"><input type="checkbox" data-change="habit-reminder" data-id="${h.id}" ${h.reminder ? 'checked' : ''} aria-label="Reminder for ${esc(h.name)}"><span class="knob"></span></label></div>`).join('');
-    return `<div class="scroll"><header class="top"><h1 class="h1">Settings</h1></header>
-      <section><h2 class="h2 section-head">Reminders</h2>
-        <p class="xs muted" style="margin:-4px 0 12px">Each habit reminds you at its own time, only on its scheduled days.</p>
-        <div class="card">${rows || '<p class="small muted">No habits yet.</p>'}
-          <p class="xs ${s.permission === 'denied' ? 'notice' : 'muted'}" style="margin-top:12px">Notifications: ${esc(permText)}</p></div></section>
-      <section class="section"><h2 class="h2 section-head">Habits</h2><div class="card">
-        ${hs.map((h) => `<button class="list-row tappable plain-row" data-action="edit-habit" data-id="${h.id}">${habitIcon(h)}<div class="grow"><div class="h3">${esc(h.name)}</div><div class="xs muted">${esc(flowerName(h.flower))} · ${esc(scheduleText(h))}</div></div><i class="ti ti-chevron-right muted"></i></button>`).join('')}
-        <button class="btn btn-secondary btn-block" style="margin-top:12px" data-action="new-habit"><i class="ti ti-plus"></i>New habit</button>
-        ${deleted ? `<p class="xs muted" style="margin-top:12px">${deleted} deleted habit${deleted === 1 ? '' : 's'}. Their flowers, photos and reflections are still in your garden.</p>` : ''}
-      </div></section>
+    const t = today();
+    const mine = S.entries.filter((e) => e.date <= t);
+    const days = new Set(mine.map((e) => e.date)).size;
+    const growing = hs.reduce((n, h) => { const st = habitState(h); return n + mine.filter((e) => e.habitId === h.id && (!st.resetAt || e.date >= st.resetAt)).length; }, 0);
+    const best = S.habits.reduce((m, h) => Math.max(m, bestStreak(h)), 0);
+    const initials = p.name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+    const stat = (icon, value, label) => `<div class="pf-stat"><span class="pf-stat-icon">${icon}</span><span class="pf-stat-value">${value}</span><span class="pf-stat-label">${label}</span></div>`;
+    const permText = { default: 'Not set up', granted: 'On', denied: 'Blocked' }[S.settings.permission];
+    const name = UI.editName
+      ? `<input class="pf-name-input" data-input="pf-name" value="${esc(p.name)}" maxlength="30" aria-label="Your name" autocomplete="name">`
+      : `<h1 class="pf-name">${esc(p.name)}</h1>`;
+    return `<div class="scroll pf">
+      <header class="pf-top">
+        <span class="pf-avatar" aria-hidden="true">${esc(initials)}</span>
+        <button class="pf-round" data-action="pf-edit" aria-label="${UI.editName ? 'Save name' : 'Edit name'}"><i class="ti ti-${UI.editName ? 'check' : 'pencil'}" aria-hidden="true"></i></button>
+      </header>
+      ${name}
+      <p class="pf-sub">${hs.length} active habit${hs.length === 1 ? '' : 's'} <span aria-hidden="true">•</span> ${mine.length} entr${mine.length === 1 ? 'y' : 'ies'}</p>
+
+      <div class="pf-stats">
+        ${stat('<img src="assets/lightning-fill.svg" width="16" height="16" alt="">', best, 'Longest streak')}
+        ${stat('<img src="assets/notepad.svg" width="16" height="16" alt="">', mine.length, 'Total entries')}
+        ${stat('<i class="ti ti-flower" aria-hidden="true"></i>', growing, 'Flowers growing')}
+        ${stat('<i class="ti ti-calendar-check" aria-hidden="true"></i>', days, 'Days snapped')}
+      </div>
+
+      ${activityGraph(mine)}
+      <h2 class="pf-head">Accountability partners</h2>
+      <section class="pf-partner">
+        <span class="pf-partner-icon" aria-hidden="true"><i class="ti ti-plant-2"></i></span>
+        <h2>Grow gardens together</h2>
+        <p>Plant side by side with friends. Peek at each other's gardens, cheer on streaks, and send a bee to buzz anyone who's wilting.</p>
+        <button class="pf-partner-btn" data-action="pf-invite">Invite friends</button>
+      </section>
+      <button class="pf-row" data-action="pf-code"><span class="grow">Accept invite code?</span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+
+      <h2 class="pf-head">Account information</h2>
+      <button class="pf-row" data-action="pf-email"><span class="grow"><span class="pf-row-title">Email</span>${p.email ? `<span class="pf-row-sub">${esc(p.email)}</span>` : ''}</span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+      <button class="pf-row" data-action="pf-plan"><span class="grow"><span class="pf-row-title">Account plan</span><span class="pf-row-sub">Your trial ends in 28 days</span></span><span class="pf-badge">Trial</span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+      <div class="pf-row static"><span class="grow"><span class="pf-row-title">Notifications</span><span class="pf-row-sub">Reminders are set per habit</span></span><span class="pf-row-value">${permText}</span></div>
     </div>`;
   }
 
@@ -467,19 +643,16 @@
   }
 
   // ─── Habit form (redesign): step 1 seeds + name, step 2 reminders ───
-  const SEEDS = [
-    { art: 'bloom', flower: 'poppy', name: 'Poppy', crop: 'width:308.54%;height:329%;left:-128.33%;top:-64.5%' },
-    { art: 'spike', flower: 'lavender', name: 'Lavender', crop: 'width:308.54%;height:329%;left:-50.6%;top:-55.6%' },
-    { art: 'star', flower: 'sunflower', name: 'Sunflower', crop: 'width:308.54%;height:329%;left:-191.5%;top:-46.7%' },
-  ];
-  const seedIndex = (flower) => Math.max(0, SEEDS.findIndex((x) => x.art === (ART_FOR[flower] || 'bloom')));
+  const SEEDS = FLOWERS.map((f) => ({ flower: f.id, name: f.name }));
+  const seedIndex = (flower) => Math.max(0, SEEDS.findIndex((x) => x.flower === flower));
   const REPEATS = [['daily', 'Daily'], ['weekly', 'Weekly'], ['biweekly', 'Every two weeks'], ['monthly', 'Monthly']];
   const BEFORE = [[0, 'At the habit time'], [10, '10 minutes before'], [30, '30 minutes before'], [60, '1 hour before']];
   const capFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
   function screenHabitForm(v) {
     const err = v.err || {};
-    const head = (title) => `<header class="hf-head"><button class="hf-back" data-action="hf-back" aria-label="Back"><img src="assets/caret-left-24.svg" width="24" height="24" alt=""></button><h1>${title}</h1></header>`;
+    // Title on the left, step number on the right (Figma 1932:2692).
+    const head = (title) => `<header class="hf-head"><button class="hf-back" data-action="hf-back" aria-label="Back"><img src="assets/caret-left-24.svg" width="24" height="24" alt=""></button><h1>${title}</h1><span class="hf-step" aria-label="Step ${v.step === 2 ? 2 : 1} of 2">${v.step === 2 ? 2 : 1}/2</span></header>`;
     if (v.step !== 2) {
       const seed = SEEDS[seedIndex(v.flower)];
       return `<div class="hf">
@@ -487,9 +660,10 @@
         <section class="hf-sec hf-seeds"><h2>Choose the seeds</h2>
           <div class="seed-picker">
             <button class="seed-nav" data-action="hf-seed" data-dir="-1" aria-label="Previous seeds"><img src="assets/caret-left-24.svg" width="24" height="24" alt=""></button>
-            <div class="seed-card" role="img" aria-label="${esc(seed.name)} seeds"><img src="assets/garden-art.png" alt="" style="${seed.crop}"></div>
+            <div class="seed-card" role="img" aria-label="${esc(seed.name)}, flower ${seedIndex(v.flower) + 1} of ${SEEDS.length}">${flowerImg(seed.flower)}</div>
             <button class="seed-nav" data-action="hf-seed" data-dir="1" aria-label="Next seeds"><img src="assets/caret-right-24.svg" width="24" height="24" alt=""></button>
-          </div></section>
+          </div>
+          </section>
         <section class="hf-sec hf-name"><div class="hf-label"><h2>Name your habit</h2><p>Start with something small and specific</p></div>
           <input class="hf-input${err.name ? ' error' : ''}" data-input="hf-name" maxlength="40" autocomplete="off" placeholder="Try “Read” or “Run”" value="${esc(v.title)}" aria-label="Habit name">
           ${err.name ? `<p class="hf-err">${esc(err.name)}</p>` : ''}
@@ -542,6 +716,75 @@
       </div></div>`;
   }
 
+  // ─── Streak milestone: reaching 20 invites butterflies into the garden ───
+  function celebrate(h, streak) { openSheet({ type: 'celebrate', habitId: h.id, streak }); }
+  function celebrateHTML(sh) {
+    const h = habitById(sh.habitId);
+    const flutter = [0, 1, 2, 3, 4].map((i) => `<span class="cele-bf b${i}">${butterflySVG(BUTTERFLY_COLOURS[i % 2])}</span>`).join('');
+    const confetti = Array.from({ length: 18 }, (_, i) => `<i style="--x:${Math.round((hash('cx' + i) - 0.5) * 300)}px;--y:${Math.round(-60 - hash('cy' + i) * 160)}px;--r:${Math.round(hash('cr' + i) * 540)}deg;--c:${['#f4a259', '#b9a3e3', '#a0ba2c', '#fa6c3a', '#f2c14e'][i % 5]};--d:${(hash('cd' + i) * 0.25).toFixed(2)}s"></i>`).join('');
+    return `<div class="scrim center cele-scrim" data-action="scrim"><div class="cele" role="alertdialog" aria-labelledby="cele-title" aria-describedby="cele-text">
+        <div class="cele-art" aria-hidden="true"><div class="cele-confetti">${confetti}</div><span class="cele-flower">${flowerImg(h.flower)}</span>${flutter}</div>
+        <p class="cele-kicker"><img src="assets/lightning-fill.svg" width="16" height="16" alt="">${sh.streak} days in a row</p>
+        <h2 class="cele-title" id="cele-title">Butterflies moved in!</h2>
+        <p class="cele-text" id="cele-text">You kept “${esc(h.name)}” going ${sh.streak} days straight and the butterflies noticed. Keep snapping and they'll stay.</p>
+        <button class="cele-cta" data-action="celebrate-close">See my garden</button>
+      </div></div>`;
+  }
+
+  // ─── Day / flower detail (Figma 1930:2538) ───
+  // Opens as a half-height sheet; expand to read it full screen. Full screen has a settings menu
+  // (edit or delete the entry). The reflection is edited by tapping straight into the text.
+  function dayHTML(sh) {
+    const d = sh.date, h = sh.habitId ? habitById(sh.habitId) : null, es = entriesOn(d, sh.habitId), isToday = d === today();
+    const titleHabit = h || (es[0] && habitById(es[0].habitId));
+    const many = es.length > 1;
+    const menuBtn = (id) => `<button class="entry-icon-btn" data-action="entry-menu" data-id="${id}" aria-label="Entry settings" aria-expanded="${sh.menu === id}"><img src="assets/dots-three-outline.svg" width="24" height="24" alt=""></button>`;
+    const menu = (e) => sh.menu !== e.id ? '' : sh.confirm
+      ? `<div class="entry-menu" role="dialog" aria-label="Delete entry"><p class="entry-menu-q">Delete this entry?</p><p class="entry-menu-note">The photo, reflection and its flower will be removed. This can't be undone.</p>
+          <div class="entry-menu-row"><button class="entry-menu-btn" data-action="entry-menu-close">Cancel</button><button class="entry-menu-btn danger" data-action="entry-delete" data-id="${e.id}">Delete</button></div></div>`
+      : `<div class="entry-menu" role="menu"><button role="menuitem" data-action="entry-edit" data-id="${e.id}"><i class="ti ti-pencil" aria-hidden="true"></i>Edit reflection</button>
+          <button role="menuitem" class="danger" data-action="entry-delete-ask" data-id="${e.id}"><i class="ti ti-trash" aria-hidden="true"></i>Delete entry</button></div>`;
+    const items = es.map((e) => {
+      const eh = habitById(e.habitId) || { name: 'Habit' };
+      const fs = flowerStage(e, habitState(eh));
+      const note = fs === 'dried' ? '<span class="badge-soft">Before reset</span>' : eh.deletedOn ? '<span class="badge-soft">Deleted habit</span>' : '';
+      return `<article class="entry">
+          <div class="entry-date-row"><p class="entry-date">${esc(fmtDay(e.date, { weekday: 'long', month: 'long', day: 'numeric' }))}${!h && many ? ` · ${esc(eh.name)}` : ''}</p>${note}${sh.full && many ? menuBtn(e.id) : ''}</div>
+          ${sh.full && many ? menu(e) : ''}
+          <img class="entry-photo" src="${photoSrc(e)}" alt="Your photo for ${esc(eh.name)}">
+          <div class="entry-text" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Reflection, tap to edit" data-entry="${e.id}" data-placeholder="Tap to add a reflection">${esc(e.reflection || '')}</div>
+        </article>`;
+    }).join('');
+    let empty = '<p class="small muted">No entry on this day.</p>';
+    if (h && !isScheduled(h, d)) empty = `<p class="small muted">${esc(h.name)} isn't scheduled on ${esc(fmtDay(d, { weekday: 'long' }))}s, so nothing wilted.</p>`;
+    else if (h && !isToday) empty = `<p class="small muted">${esc(h.name)} was skipped on this day.</p>`;
+    if (isToday && h && !h.deletedOn) empty += `<button class="btn btn-primary btn-block" style="margin-top:16px" data-action="snap-habit" data-id="${h.id}"><i class="ti ti-camera"></i>Snap ${esc(h.name)}</button>`;
+    const title = titleHabit
+      ? `<span class="entry-title"><span class="entry-title-flower">${flowerImg(titleHabit.flower)}</span><span>${esc(titleHabit.name)}</span></span>`
+      : `<span class="entry-title">${esc(fmtDay(d, { month: 'long', day: 'numeric' }))}</span>`;
+    const right = sh.full
+      ? (es.length === 1 ? menuBtn(es[0].id) : '<span class="entry-icon-btn" aria-hidden="true"></span>')
+      : `<button class="entry-icon-btn" data-action="day-full" aria-label="Open full screen"><i class="ti ti-arrows-diagonal" aria-hidden="true"></i></button>`;
+    const left = sh.full
+      ? '<button class="entry-icon-btn" data-action="close-sheet" aria-label="Close"><img src="assets/caret-left-24.svg" width="24" height="24" alt=""></button>'
+      : '<span class="entry-icon-btn" aria-hidden="true"></span>';
+    const head = `<header class="entry-head">${left}${title}${right}</header>${sh.full && es.length === 1 ? menu(es[0]) : ''}`;
+    return `<div class="scrim" data-action="scrim"><div class="sheet day-sheet${sh.full ? ' full' : ''}" role="dialog" aria-modal="true" aria-label="${esc(titleHabit ? titleHabit.name : 'Day')}">
+        ${sh.full ? '' : '<button class="sheet-handle grab" data-action="day-full" aria-label="Open full screen"></button>'}
+        ${head}<div class="entry-body">${es.length ? items : empty}</div></div></div>`;
+  }
+  // Save an inline-edited reflection when the text loses focus.
+  document.addEventListener('focusout', (ev) => {
+    const el = ev.target.closest && ev.target.closest('.entry-text');
+    if (!el) return;
+    const e = S.entries.find((x) => x.id === el.dataset.entry);
+    const text = el.innerText.replace(/\s+$/, '').trim();
+    if (!e || text === (e.reflection || '')) return;
+    e.reflection = text.slice(0, 2000);
+    save();
+    toast('Reflection saved');
+  });
+
   // ─── Sheets ───
   function sheetHTML() {
     const sh = UI.sheet;
@@ -560,23 +803,9 @@
         return `<button class="list-row tappable plain-row" data-action="choose-habit" data-id="${h.id}">${habitIcon(h)}<div class="grow"><div class="h3">${esc(h.name)}</div><div class="xs muted">${esc(note)}</div></div><i class="ti ti-camera"></i></button>`;
       }).join('')}`;
     } else if (sh.type === 'day') {
-      const d = sh.date, h = sh.habitId ? habitById(sh.habitId) : null, es = entriesOn(d, sh.habitId), isToday = d === today();
-      const items = es.map((e) => {
-        const eh = habitById(e.habitId) || { name: 'Habit' };
-        const editing = sh.editing === e.id;
-        const fs = flowerStage(e, habitState(eh));
-        return `<div class="stack-3" style="margin-bottom:24px"><img class="photo" src="${photoSrc(e)}" alt="Your photo for ${esc(eh.name)}">
-          <div class="row-between"><div class="row" style="gap:8px"><span class="mini st-${fs}">${stagedFlower(e, fs)}</span><div class="h3">${esc(eh.name)}</div></div>${fs === 'dried' ? '<span class="badge-soft">Before reset</span>' : eh.deletedOn ? '<span class="badge-soft">Deleted habit</span>' : ''}</div>
-          ${editing
-            ? `<label class="field"><textarea id="edit-ref" rows="3" maxlength="280" aria-label="Reflection">${esc(e.reflection)}</textarea></label><div class="row"><button class="btn btn-dark" data-action="save-ref" data-id="${e.id}">Save</button><button class="btn btn-ghost" data-action="cancel-ref">Cancel</button></div>`
-            : `<p class="small ${e.reflection ? '' : 'muted'}">${e.reflection ? esc(e.reflection) : 'No reflection'}</p><button class="btn btn-secondary" data-action="edit-ref" data-id="${e.id}"><i class="ti ti-pencil"></i>${e.reflection ? 'Edit reflection' : 'Add reflection'}</button>`}
-        </div>`;
-      }).join('');
-      let empty = '<p class="small muted">No entry on this day.</p>';
-      if (h && !isScheduled(h, d)) empty = `<p class="small muted">${esc(h.name)} isn't scheduled on ${esc(fmtDay(d, { weekday: 'long' }))}s, so nothing wilted.</p>`;
-      else if (h && !isToday) empty = `<p class="small muted">${esc(h.name)} was skipped on this day.</p>`;
-      if (isToday && h && !h.deletedOn) empty += `<button class="btn btn-primary btn-block" style="margin-top:16px" data-action="snap-habit" data-id="${h.id}"><i class="ti ti-camera"></i>Snap ${esc(h.name)}</button>`;
-      body = `<div class="sheet-head"><div><p class="eyebrow">${isToday ? 'Today' : esc(fmtDay(d, { weekday: 'long' }))}</p><h2 class="h2">${esc(fmtDay(d, { month: 'long', day: 'numeric' }))}</h2></div></div>${es.length ? items : empty}`;
+      return dayHTML(sh);
+    } else if (sh.type === 'celebrate') {
+      return celebrateHTML(sh);
     } else if (sh.type === 'delete') {
       const h = habitById(sh.id);
       body = `<div class="sheet-head"><h2 class="h2">Delete ${esc(h.name)}?</h2></div>
@@ -588,7 +817,17 @@
   }
   function openSheet(sheet) { UI.sheet = sheet; renderSheet(); }
   function closeSheet() { UI.sheet = null; renderSheet(); }
-  function renderSheet() { $('#overlay').innerHTML = sheetHTML(); }
+  function renderSheet() {
+    // Save a reflection that's mid-edit before its text box is replaced.
+    const a = document.activeElement;
+    if (a && a.classList && a.classList.contains('entry-text')) a.blur();
+    const sc = $('.day-sheet .entry-body'), keep = sc && UI.sheet && UI.sheet.type === 'day' ? sc.scrollTop : 0;
+    const wasOpen = !!$('#overlay .scrim');
+    $('#overlay').innerHTML = sheetHTML();
+    // Re-rendering an open sheet shouldn't replay its fade and slide-in.
+    if (wasOpen) document.querySelectorAll('#overlay .scrim, #overlay .sheet').forEach((el) => el.classList.add('still'));
+    const nsc = $('.day-sheet .entry-body'); if (nsc && keep) nsc.scrollTop = keep;
+  }
 
   // ─── Render ───
   const view = () => UI.stack[UI.stack.length - 1];
@@ -599,6 +838,9 @@
     $('#device').classList.toggle('dark-status', !!(v && v.name === 'capture'));
     const onboarding = S.onboarded === false;
     $('#device').classList.toggle('onboarding', onboarding);
+    // The Garden view sits under a full-screen sky that follows the time of day.
+    $('#device').classList.toggle('sky-on', !onboarding && !v && UI.tab === 'garden' && UI.gardenView !== 'photo' && activeHabits().length > 0);
+    applyTime();
     const sc = $('.scroll');
     const keep = sc && v && v.name === 'habitForm' ? sc.scrollTop : null;
     let html = '';
@@ -607,6 +849,7 @@
     else html = { habitForm: screenHabitForm, capture: screenCapture, review: screenReview }[v.name](v);
     const tab = (id, icon, label) => `<button class="tab ${UI.tab === id ? 'active' : ''}" data-action="tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''}><span class="tab-icon" style="--icon:url(assets/${icon}.svg)" aria-hidden="true"></span>${label}</button>`;
     app.innerHTML = html + (!v && !onboarding ? `<nav class="tabbar">${tab('today', 'list-checks', 'Today')}${tab('garden', 'plant', 'Garden')}${tab('settings', 'user', 'Profile')}</nav>` : '');
+    const ag = $('#ag-scroll'); if (ag) ag.scrollLeft = ag.scrollWidth; // activity graph opens on the latest weeks
     if (keep !== null && $('.scroll')) $('.scroll').scrollTop = keep;
     // The garden calendar opens on the current month (the bottom); scroll up for older months.
     const cal = $('#cal-scroll');
@@ -643,6 +886,269 @@
       else if (UI.onb > 0) { UI.onb -= 1; UI.slide = 'prev'; render(); }
     }, true);
   })();
+  // Garden: scrolling up (to older months) slides the Garden/Photo chips away; scrolling back down brings them back.
+  (() => {
+    let last = null;
+    document.addEventListener('scroll', (ev) => {
+      const sc = ev.target;
+      if (!sc.id || sc.id !== 'cal-scroll') return;
+      const chips = $('.garden2 > .view-chips');
+      if (!chips) return;
+      const top = sc.scrollTop, atBottom = sc.scrollHeight - top - sc.clientHeight < 4;
+      if (last === null || sc !== UI.calEl) { UI.calEl = sc; last = top; return; }
+      if (top < last - 6) chips.classList.add('tucked');
+      else if (top > last + 6 || atBottom) chips.classList.remove('tucked');
+      else return;
+      last = top;
+    }, true);
+  })();
+  // ─── Garden sounds (made live with Web Audio, no sound files) ───
+  // A soft wind bed all the time, birdsong by day (fewer at evening), crickets at night.
+  // Plays only while the garden land is on screen and the sound button is on.
+  const Sound = (() => {
+    let ctx = null, master, windGain, windFilter, nextBird = 0, nextCricket = 0, nextWind = 0, live = false;
+    function setup() {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+      // Wind: looping noise through a moving band-pass filter.
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate), data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < data.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; data[i] = last * 3.5; } // brown-ish noise
+      const noise = ctx.createBufferSource(); noise.buffer = buf; noise.loop = true;
+      windFilter = ctx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 500; windFilter.Q.value = 0.6;
+      windGain = ctx.createGain(); windGain.gain.value = 0.25;
+      noise.connect(windFilter).connect(windGain).connect(master); noise.start();
+    }
+    const pan = (x) => { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) { p.pan.value = x; p.connect(master); } return p || master; };
+    // One bird phrase: a few quick whistled notes that sweep in pitch.
+    function bird(t0) {
+      const out = pan(Math.random() * 1.6 - 0.8), base = 2200 + Math.random() * 2200, notes = 2 + Math.floor(Math.random() * 5);
+      const vol = 0.05 + Math.random() * 0.05;
+      for (let i = 0; i < notes; i++) {
+        const t = t0 + i * (0.09 + Math.random() * 0.08), len = 0.06 + Math.random() * 0.08;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        const f = base * (0.85 + Math.random() * 0.4);
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(f * (Math.random() < 0.5 ? 1.5 : 0.7), t + len);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.02);
+      }
+    }
+    // One cricket chirp: three fast pulses of a high tone.
+    function cricket(t0) {
+      const out = pan(Math.random() * 1.4 - 0.7), f = 4200 + Math.random() * 600;
+      for (let i = 0; i < 3; i++) {
+        const t = t0 + i * 0.045, o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.018, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+        o.connect(g).connect(out); o.start(t); o.stop(t + 0.04);
+      }
+    }
+    function loop() {
+      const want = UI.sound && !document.hidden && !!$('.land-wrap');
+      if (want !== live) {
+        live = want;
+        if (live && ctx.state === 'suspended') ctx.resume();
+        master.gain.setTargetAtTime(live ? 0.9 : 0, ctx.currentTime, 0.4);
+      }
+      if (!live) return;
+      const now = ctx.currentTime, ph = timePhase(), night = ph === 'night';
+      if (now > nextWind) { // drift the wind's loudness and tone
+        windGain.gain.setTargetAtTime((night ? 0.12 : 0.18) + Math.random() * 0.2, now, 1.2);
+        windFilter.frequency.setTargetAtTime(300 + Math.random() * 600, now, 1.5);
+        nextWind = now + 2 + Math.random() * 3;
+      }
+      if (!night && now > nextBird) {
+        bird(now + 0.05);
+        const gap = ph === 'evening' ? [4, 9] : ph === 'morning' ? [0.8, 3] : [1.5, 5];
+        nextBird = now + gap[0] + Math.random() * (gap[1] - gap[0]);
+      }
+      if (night && now > nextCricket) { cricket(now + 0.05); nextCricket = now + 0.35 + Math.random() * 0.9; }
+    }
+    return {
+      toggle() { // called from a click, so the browser lets audio start
+        if (!ctx) { try { setup(); setInterval(loop, 120); } catch (_) { toast('Sound is not available in this browser.'); return; } }
+        UI.sound = !UI.sound;
+        loop();
+      },
+      // Mouse breeze through the flowers: a short swell of wind.
+      gust(strength) {
+        if (!live) return;
+        const now = ctx.currentTime;
+        windGain.gain.setTargetAtTime(Math.min(0.75, 0.3 + strength * 0.04), now, 0.08);
+        windFilter.frequency.setTargetAtTime(700 + Math.min(600, strength * 40), now, 0.1);
+        nextWind = now + 0.6;
+      },
+    };
+  })();
+
+  // Garden wind: moving the pointer across the land pushes nearby flowers, which sway on a soft spring and settle.
+  // Flowers closer to the pointer, and faster movement, give a bigger push; the push fades out over WIND_RADIUS.
+  (() => {
+    const WIND_RADIUS = 120, STIFF = 0.035, DAMP = 0.06, MAX = 28;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const sway = new Map(); // flower element → { a: angle (deg), v: angular speed }
+    let lastX = null, lastT = 0, raf = 0;
+    const step = () => {
+      raf = 0;
+      sway.forEach((s, el) => {
+        s.v += -STIFF * s.a - DAMP * s.v;
+        s.a = Math.max(-MAX, Math.min(MAX, s.a + s.v));
+        if (!el.isConnected || (Math.abs(s.a) < 0.05 && Math.abs(s.v) < 0.05)) { el.style.removeProperty('--sway'); sway.delete(el); return; }
+        el.style.setProperty('--sway', s.a.toFixed(2) + 'deg');
+      });
+      if (sway.size) raf = requestAnimationFrame(step);
+    };
+    document.addEventListener('pointermove', (ev) => {
+      const land = ev.target.closest && ev.target.closest('.land-wrap');
+      if (!land || still.matches || ev.pointerType === 'touch') { lastX = null; return; }
+      const now = performance.now();
+      const vx = lastX === null || now - lastT > 100 ? 0 : (ev.clientX - lastX) / Math.max(8, now - lastT) * 16; // px per frame
+      lastX = ev.clientX; lastT = now;
+      if (!vx) return;
+      Sound.gust(Math.abs(vx));
+      const box = land.querySelector('.land').getBoundingClientRect();
+      const scale = box.width / land.querySelector('.land').offsetWidth || 1; // the device frame is zoomed
+      land.querySelectorAll('.land-flower').forEach((el) => {
+        const bx = box.left + parseFloat(el.style.left) / 100 * box.width;
+        const by = box.top + parseFloat(el.style.top) / 100 * box.height - 20 * scale; // aim a little above the base, at the stem
+        const d = Math.hypot(ev.clientX - bx, ev.clientY - by) / scale;
+        if (d > WIND_RADIUS) return;
+        // Healthy flowers sway freely, wilting ones move less, withered ones barely, and grey (dead) ones not at all.
+        const give = { 'is-wilting': 0.4, 'is-withered': 0.2, 'is-dried': 0 }[[...el.classList].find((c) => c.startsWith('is-'))] ?? 1;
+        if (!give) return;
+        const f = (1 - d / WIND_RADIUS) ** 2 * give;
+        const s = sway.get(el) || { a: 0, v: 0 };
+        s.v += Math.max(-4, Math.min(4, vx * 0.12)) * f;
+        sway.set(el, s);
+      });
+      if (!raf && sway.size) raf = requestAnimationFrame(step);
+    }, true);
+  })();
+  // Garden bee: every so often a bee flies in, hovers over one of the flowers for a moment, then flies off.
+  (() => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const later = (min, max) => setTimeout(fly, min + Math.random() * (max - min));
+    // Smooth path through points (Catmull-Rom), sampled n times per segment.
+    const spline = (pts, n) => {
+      const out = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+        for (let j = 0; j < n; j++) {
+          const t = j / n, t2 = t * t, t3 = t2 * t;
+          const c = (a, b, c2, d) => 0.5 * (2 * b + (-a + c2) * t + (2 * a - 5 * b + 4 * c2 - d) * t2 + (-a + 3 * b - 3 * c2 + d) * t3);
+          out.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])]);
+        }
+      }
+      out.push(pts[pts.length - 1]);
+      return out;
+    };
+    function fly() {
+      const wrap = $('.land-wrap'), land = wrap && wrap.querySelector('.land');
+      // Bees only visit living flowers: none come to a garden that's all withered or grey.
+      const flowers = land ? [...land.querySelectorAll('.land-flower:not(.is-withered):not(.is-dried)')] : [];
+      if (!flowers.length || still.matches || document.hidden || $('.garden-bee') || timePhase() === 'night') return later(4000, 8000);
+      const W = wrap.offsetWidth, H = wrap.offsetHeight;
+      const target = flowers[Math.floor(Math.random() * flowers.length)];
+      // Hover just above the flower's head.
+      const fx = land.offsetLeft + parseFloat(target.style.left) / 100 * land.offsetWidth;
+      const fy = land.offsetTop + parseFloat(target.style.top) / 100 * land.offsetHeight - target.offsetHeight * 0.95;
+      const fromLeft = Math.random() < 0.5, side = (left) => (left ? -60 : W + 60);
+      const r = (a, b) => a + Math.random() * (b - a);
+      const inPath = spline([[side(fromLeft), r(0, H * 0.5)], [r(W * 0.25, W * 0.75), r(H * 0.05, H * 0.4)], [fx + r(-40, 40), fy - r(20, 50)], [fx, fy]], 14);
+      const outPath = spline([[fx, fy], [fx + r(-30, 30), fy - r(30, 60)], [r(W * 0.2, W * 0.8), r(-20, H * 0.25)], [side(!fromLeft), r(-40, H * 0.3)]], 14).slice(1);
+      // Hover: a small figure-eight bob over the flower.
+      const hover = Array.from({ length: 16 }, (_, i) => [fx + Math.sin(i / 16 * Math.PI * 2) * 5, fy + Math.sin(i / 8 * Math.PI * 2) * 3]);
+      const pts = [...inPath, ...hover, ...outPath];
+      const tIn = 2600, tHover = 1400, tOut = 2200, total = tIn + tHover + tOut;
+      let heading = 0;
+      const frames = pts.map((p, i) => {
+        const offset = i < inPath.length ? (i / (inPath.length - 1)) * tIn / total
+          : i < inPath.length + hover.length ? (tIn + ((i - inPath.length + 1) / hover.length) * tHover) / total
+          : (tIn + tHover + ((i - inPath.length - hover.length + 1) / outPath.length) * tOut) / total;
+        const q = pts[Math.min(pts.length - 1, i + 1)];
+        const dx = q[0] - p[0], dy = q[1] - p[1];
+        // Face the way it's flying (the drawing faces up); while hovering, settle upright.
+        const hovering = i >= inPath.length && i < inPath.length + hover.length;
+        if (hovering) heading += (0 - heading) * 0.3;
+        else if (Math.hypot(dx, dy) > 0.5) { let want = Math.atan2(dy, dx) * 180 / Math.PI + 90; while (want - heading > 180) want -= 360; while (want - heading < -180) want += 360; heading += (want - heading) * 0.5; }
+        return { offset: Math.min(1, offset), transform: `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -50%) rotate(${heading.toFixed(1)}deg)` };
+      });
+      frames[0].offset = 0; frames[frames.length - 1].offset = 1;
+      const bee = document.createElement('div');
+      bee.className = 'garden-bee';
+      bee.setAttribute('aria-hidden', 'true');
+      bee.innerHTML = '<img src="assets/garden/bee.svg" alt="">';
+      wrap.appendChild(bee);
+      const anim = bee.animate(frames, { duration: total, easing: 'linear', fill: 'both' });
+      anim.onfinish = () => { clearInterval(watch); bee.remove(); later(6000, 14000); };
+      // If the garden is re-rendered mid-flight, the bee goes with it; start the timer again.
+      const watch = setInterval(() => { if (!bee.isConnected) { clearInterval(watch); anim.cancel(); later(3000, 6000); } }, 500);
+    }
+    later(1500, 3000);
+  })();
+  // Butterflies: a garden on a streak of 20 or more gets two butterflies that drift from flower to flower,
+  // rest a moment with slow wingbeats, and fly on. Not at night, and only to living flowers.
+  const BUTTERFLY_STREAK = 20;
+  const BUTTERFLY_COLOURS = [['#f4a259', '#e07a3c', '#fbe3c4'], ['#b9a3e3', '#8f78c9', '#ece4fb']];
+  const butterflySVG = ([wing, edge, spot]) => `<svg viewBox="0 0 40 32" width="30" height="24" aria-hidden="true">
+      <g class="bf-wing bf-l"><path d="M19 15 C14 3 4 0 2 6 C0 12 8 16 19 16Z" fill="${wing}" stroke="${edge}" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M19 17 C11 17 5 21 7 26 C9 31 16 27 19 18Z" fill="${wing}" stroke="${edge}" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="8" cy="8" r="2.2" fill="${spot}"/><circle cx="11" cy="23" r="1.6" fill="${spot}"/></g>
+      <g class="bf-wing bf-r"><path d="M21 15 C26 3 36 0 38 6 C40 12 32 16 21 16Z" fill="${wing}" stroke="${edge}" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M21 17 C29 17 35 21 33 26 C31 31 24 27 21 18Z" fill="${wing}" stroke="${edge}" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="32" cy="8" r="2.2" fill="${spot}"/><circle cx="29" cy="23" r="1.6" fill="${spot}"/></g>
+      <ellipse cx="20" cy="16.5" rx="1.6" ry="7.5" fill="#3b2f2a"/>
+      <path d="M19.4 9.5 C18.5 6 17 4.5 15.5 4 M20.6 9.5 C21.5 6 23 4.5 24.5 4" fill="none" stroke="#3b2f2a" stroke-width="1" stroke-linecap="round"/></svg>`;
+  (() => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const living = (land) => [...land.querySelectorAll('.land-flower:not(.is-withered):not(.is-dried)')];
+    // Where a flower's head is, in the garden area's own coordinates.
+    const headOf = (land, f) => [land.offsetLeft + parseFloat(f.style.left) / 100 * land.offsetWidth,
+      land.offsetTop + parseFloat(f.style.top) / 100 * land.offsetHeight - f.offsetHeight * 0.9];
+    async function life(bf, wrap) {
+      let pos = [Math.random() < 0.5 ? -30 : wrap.offsetWidth + 30, wrap.offsetHeight * (0.1 + Math.random() * 0.3)];
+      while (bf.isConnected) {
+        const land = wrap.querySelector('.land'), fl = land ? living(land) : [];
+        if (!fl.length) { bf.remove(); return; }
+        const to = headOf(land, fl[Math.floor(Math.random() * fl.length)]);
+        // A wavy, slightly loopy path: butterflies never fly straight.
+        const steps = 40, dur = 2200 + Math.random() * 1600, wob = 10 + Math.random() * 14, waves = 2 + Math.random() * 2;
+        const mx = (pos[0] + to[0]) / 2 + (Math.random() - 0.5) * 120, my = Math.min(pos[1], to[1]) - 30 - Math.random() * 50;
+        const frames = Array.from({ length: steps + 1 }, (_, i) => {
+          const t = i / steps, u = 1 - t;
+          const x = u * u * pos[0] + 2 * u * t * mx + t * t * to[0] + Math.sin(t * Math.PI * 2 * waves) * wob * u;
+          const y = u * u * pos[1] + 2 * u * t * my + t * t * to[1] + Math.cos(t * Math.PI * 2 * waves) * wob * 0.6 * u;
+          const lean = Math.max(-25, Math.min(25, (to[0] - pos[0]) * 0.08)) + Math.sin(t * 9) * 6;
+          return { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${lean.toFixed(1)}deg)` };
+        });
+        bf.classList.remove('resting');
+        const a = bf.animate(frames, { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
+        try { await a.finished; } catch (_) { return; }
+        pos = to;
+        bf.classList.add('resting');
+        await wait(1400 + Math.random() * 2600);
+      }
+    }
+    function tend() {
+      const wrap = $('.land-wrap');
+      const want = wrap && !still.matches && timePhase() !== 'night' && Number(wrap.dataset.streak) >= BUTTERFLY_STREAK && living(wrap.querySelector('.land')).length ? 2 : 0;
+      const have = wrap ? [...wrap.querySelectorAll('.butterfly')] : [];
+      if (have.length > want) have.forEach((b) => b.remove());
+      for (let i = have.length; i < want; i++) {
+        const bf = document.createElement('div');
+        bf.className = 'butterfly';
+        bf.setAttribute('aria-hidden', 'true');
+        bf.innerHTML = butterflySVG(BUTTERFLY_COLOURS[i % BUTTERFLY_COLOURS.length]);
+        wrap.appendChild(bf);
+        setTimeout(() => life(bf, wrap), i * 1800); // the second one arrives a little later
+      }
+    }
+    setInterval(tend, 1000);
+  })();
+
   // Swipe left or right on the garden to change habit.
   (() => {
     let x0 = null, y0 = null;
@@ -686,7 +1192,7 @@
       // Demo camera: a random food photo with a slow handheld drift.
       const c = $('#fakecam'), ctx = c.getContext('2d');
       const pic = new Image();
-      pic.src = FOOD_PHOTOS[Math.floor(Math.random() * FOOD_PHOTOS.length)];
+      pic.src = SAMPLE_PHOTOS[Math.floor(Math.random() * SAMPLE_PHOTOS.length)];
       const t0 = performance.now();
       const draw = (now) => {
         const s = (now - t0) / 1000;
@@ -790,6 +1296,8 @@
       UI.planted = entry.id;
       render();
       const sc = $('.scroll'); if (sc) sc.scrollTop = sc.scrollHeight;
+      const after = habitState(h);
+      if (before.streak < BUTTERFLY_STREAK && after.streak >= BUTTERFLY_STREAK) { celebrate(h, after.streak); return; }
       const revived = before.stage === 'wilting' || before.stage === 'withered';
       toast(before.recordedToday ? `Saved. Another ${flowerName(h.flower).toLowerCase()} planted. Your streak already counted today.`
         : revived ? `Saved. ${h.name} is healthy again.`
@@ -798,15 +1306,42 @@
     'close-sheet': closeSheet,
     scrim: (el, e) => { if (e.target === el) closeSheet(); },
     day: (el) => openSheet({ type: 'day', date: el.dataset.date, habitId: el.dataset.habit || null }),
-    'edit-ref': (el) => { UI.sheet.editing = el.dataset.id; renderSheet(); const ta = $('#edit-ref'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } },
-    'cancel-ref': () => { UI.sheet.editing = null; renderSheet(); },
-    'save-ref': (el) => {
-      const e = S.entries.find((x) => x.id === el.dataset.id);
-      e.reflection = ($('#edit-ref').value || '').trim();
-      save();
-      UI.sheet.editing = null;
-      renderSheet();
-      toast('Reflection saved');
+    'celebrate-close': () => closeSheet(),
+    'pf-edit': () => {
+      if (UI.editName) {
+        const i = $('.pf-name-input'), v = i ? i.value.trim() : '';
+        if (v) { S.profile = Object.assign({}, S.profile, { name: v }); save(); }
+        UI.editName = false; render();
+      } else {
+        UI.editName = true; render();
+        const i = $('.pf-name-input'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+      }
+    },
+    'pf-invite': () => toast('Invite link copied. Share it with a friend.'),
+    'pf-code': () => toast('Invite codes aren\'t part of this prototype yet.'),
+    'pf-email': () => toast('Email sign-in isn\'t part of this prototype yet.'),
+    'pf-plan': () => toast('Plans aren\'t part of this prototype yet.'),
+    'day-full': () => { UI.sheet.full = true; renderSheet(); const sh = $('.day-sheet'); if (sh) sh.classList.add('expanding'); },
+    'entry-menu': (el) => { const id = el.dataset.id; UI.sheet.menu = UI.sheet.menu === id ? null : id; UI.sheet.confirm = false; renderSheet(); },
+    'entry-menu-close': () => { UI.sheet.menu = null; UI.sheet.confirm = false; renderSheet(); },
+    'entry-edit': (el) => {
+      UI.sheet.menu = null; renderSheet();
+      const t = $(`.entry-text[data-entry="${el.dataset.id}"]`);
+      if (!t) return;
+      t.focus();
+      const r = document.createRange(); r.selectNodeContents(t); r.collapse(false);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    },
+    'entry-delete-ask': () => { UI.sheet.confirm = true; renderSheet(); },
+    'entry-delete': (el) => {
+      const i = S.entries.findIndex((x) => x.id === el.dataset.id);
+      if (i < 0) return;
+      const [gone] = S.entries.splice(i, 1);
+      if (!save()) { S.entries.splice(i, 0, gone); return; }
+      UI.sheet.menu = null; UI.sheet.confirm = false;
+      if (!entriesOn(UI.sheet.date, UI.sheet.habitId).length) closeSheet(); else renderSheet();
+      render();
+      toast('Entry deleted');
     },
     'garden-view': (el) => { const sc = $('#cal-scroll'); UI.calScroll = sc ? sc.scrollHeight - sc.scrollTop : null; UI.gardenView = el.dataset.v; render(); },
     'garden-habit': (el) => switchHabit(Number(el.dataset.dir)),
@@ -834,6 +1369,9 @@
       if (v.err) v.err.days = null;
       render();
     },
+    'garden-sound': (el) => { Sound.toggle(); el.outerHTML = soundBtn(); },
+    'demo-time': (el) => { S.timeMode = el.dataset.t; save(); applyTime(); renderDemo(); },
+    'hf-seed-pick': (el) => { view().flower = SEEDS[Number(el.dataset.i)].flower; render(); },
     'hf-seed': (el) => { const v = view(); v.flower = SEEDS[(seedIndex(v.flower) + Number(el.dataset.dir) + SEEDS.length) % SEEDS.length].flower; render(); },
     'hf-suggest': (el) => { const v = view(); v.title = capFirst(el.dataset.name); if (v.err) v.err.name = null; render(); const i = $('.hf-input'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } },
     'hf-back': () => { const v = view(); if (v.step === 2) { v.step = 1; render(); } else back(); },
@@ -973,6 +1511,12 @@
     }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet && UI.sheet.type !== 'permission') closeSheet(); });
+  // Profile name: Enter saves, Escape cancels.
+  document.addEventListener('keydown', (e) => {
+    if (!e.target.classList || !e.target.classList.contains('pf-name-input')) return;
+    if (e.key === 'Enter') { e.preventDefault(); actions['pf-edit'](); }
+    else if (e.key === 'Escape') { UI.editName = false; render(); }
+  });
 
   // ─── Demo panel ───
   function renderDemo() {
@@ -985,6 +1529,9 @@
         <ul class="xs demo-status">${rows}</ul>
         <button class="btn btn-secondary" data-action="demo-next"><i class="ti ti-player-track-next"></i>Next day</button>
         <button class="btn btn-secondary" data-action="demo-skip3"><i class="ti ti-calendar-off"></i>Skip 3 days</button></div>
+      <div class="group"><div class="group-label">Garden time</div>
+        <div class="demo-seg" role="group" aria-label="Garden time">${[['auto', 'Auto', 'clock'], ['morning', 'Morning', 'sunrise'], ['night', 'Night', 'moon-stars']].map(([id, label, icon]) => `<button data-action="demo-time" data-t="${id}" aria-pressed="${(S.timeMode || 'auto') === id}"><i class="ti ti-${icon}"></i>${label}</button>`).join('')}</div>
+        <p class="xs muted">${(S.timeMode || 'auto') === 'auto' ? `Follows the real clock: morning from 5am, night from 7pm (now ${esc(TIMES[timePhase()].label.toLowerCase())}).` : S.timeMode === 'night' ? 'Night mode: dark sky, stars, fireflies and crickets.' : 'Morning: soft warm light and birdsong.'}</p></div>
       <div class="group"><div class="group-label">Notifications</div>
         <button class="btn btn-secondary" data-action="demo-reminder"><i class="ti ti-bell"></i>Send due reminders now</button>
         <button class="btn btn-secondary" data-action="demo-perm"><i class="ti ti-bell-off"></i>Reset notification permission</button></div>
@@ -993,7 +1540,8 @@
       <div class="group"><div class="group-label">Rules in this prototype</div><div class="rules"><ul>
         <li>Each habit has its own days, flower, reminder and streak.</li>
         <li>Every snap plants one flower. Several snaps of a habit in one day add to its streak once.</li>
-        <li>Skipping a scheduled day moves that habit Healthy → Wilting → Withered. Skipping while Withered resets its streak and turns its flowers grey.</li>
+        <li>Skipping a scheduled day moves that habit Healthy → Wilting → Withered. Skipping while Withered resets its streak: the garden dies and only two grey flowers are left.</li>
+        <li>The next snap starts a new garden with one flower. Every photo stays in the Gallery.</li>
         <li>One snap brings the habit back to Healthy. Days off never wilt.</li></ul></div></div>
       <div class="group"><div class="group-label">Start as</div>
         <button class="btn btn-secondary" data-action="demo-reset"><i class="ti ti-user-check"></i>Returning user</button>
@@ -1015,6 +1563,7 @@
   function tick() {
     const now = new Date();
     $('#clock').textContent = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '');
+    applyTime(); // the garden's sky follows the clock
     if (S.settings.permission !== 'granted') return;
     const hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
     const due = dueWithReminder().filter((h) => remindAt(h) === hhmm && S.settings.fired[h.id] !== today());
